@@ -1,4 +1,4 @@
-name: Android Build
+name: Build APK
 
 'on':
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-build-${{ github.ref }}
+  group: build-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -48,12 +48,21 @@ jobs:
       - name: Verify the APK
         shell: bash
         run: |
-          apk=app/build/outputs/apk/github/debug/app-github-debug.apk
-          test -s "$apk"
-          unzip -tq "$apk"
-          "${ANDROID_HOME:?}/build-tools/36.0.0/apksigner" verify "$apk"
-          sha256sum "$apk"
-          echo 'Debug APK assembled; archive and signature verified.' >> "$GITHUB_STEP_SUMMARY"
+          for apk in app/build/outputs/apk/{github,play}/debug/app-*-debug.apk; do
+            test -s "$apk"
+            unzip -tq "$apk"
+            "${ANDROID_HOME:?}/build-tools/36.0.0/apksigner" verify "$apk"
+            sha256sum "$apk"
+          done
+          echo 'Debug APKs assembled; archives and signatures verified.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: debug-apks
+          path: app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   release-apk:
     name: Assemble release APK
