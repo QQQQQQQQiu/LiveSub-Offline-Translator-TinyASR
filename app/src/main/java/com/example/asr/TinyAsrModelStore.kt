@@ -17,7 +17,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
+import java.util.zip.GZIPInputStream
 
 data class TinyAsrLocalModel(
     val id: String,
@@ -81,14 +83,15 @@ class TinyAsrModelStore(
         val destination = File(root, id)
         try {
             if (!Build.SUPPORTED_ABIS.contains("arm64-v8a")) throw IOException(uiText(R.string.tinyasr_arm64_only))
-            if (!fileName.orEmpty().endsWith(".tzf", ignoreCase = true)) {
+            val compressed = fileName.orEmpty().endsWith(".tzf.gz", ignoreCase = true)
+            if (!compressed && !fileName.orEmpty().endsWith(".tzf", ignoreCase = true)) {
                 throw IOException(uiText(R.string.tinyasr_tzf_required))
             }
             installer.ensureInstalled(HelperModel.TINYASR_VAD)
             if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
             if (!staging.mkdirs()) throw IOException(uiText(R.string.tinyasr_import_failed))
             val modelFile = File(staging, MODEL_FILE_NAME)
-            copyModelFile(uri, modelFile)
+            copyModelFile(uri, modelFile, compressed)
             if (modelFile.length() < MIN_MODEL_BYTES) throw IOException(uiText(R.string.tinyasr_invalid_model))
 
             val report = inspect(staging)
@@ -101,7 +104,13 @@ class TinyAsrModelStore(
             if (languages.isEmpty()) throw IOException(uiText(R.string.tinyasr_no_supported_languages))
             if (!staging.renameTo(destination)) throw IOException(uiText(R.string.tinyasr_import_failed))
 
-            val name = fileName.orEmpty().substringBeforeLast('.').ifBlank { uiText(R.string.tinyasr_custom_name) }
+            val name = fileName.orEmpty().let {
+                when {
+                    it.endsWith(".tzf.gz", ignoreCase = true) -> it.dropLast(".tzf.gz".length)
+                    it.endsWith(".tzf", ignoreCase = true) -> it.dropLast(".tzf".length)
+                    else -> it
+                }
+            }.ifBlank { uiText(R.string.tinyasr_custom_name) }
             prefs.edit()
                 .putString(KEY_NAME_PREFIX + id, name)
                 .putString(KEY_LANGUAGES_PREFIX + id, languages.joinToString(","))
@@ -121,7 +130,7 @@ class TinyAsrModelStore(
                 t is IOException -> t.localizedMessage ?: uiText(R.string.tinyasr_import_failed)
                 else -> uiText(R.string.tinyasr_import_failed_reason, t.localizedMessage ?: t.javaClass.simpleName)
             }
-            Log.e(TAG, "TinyASR .tzf import failed", t)
+            Log.e(TAG, "TinyASR model import failed", t)
             false
         } finally {
             staging.deleteRecursively()
@@ -130,23 +139,32 @@ class TinyAsrModelStore(
         }
     }
 
-    private fun copyModelFile(uri: Uri, modelFile: File) {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(modelFile).use { output ->
-                val buffer = ByteArray(BUFFER_SIZE)
-                var writtenSinceSpaceCheck = 0L
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
-                    writtenSinceSpaceCheck += count
-                    if (writtenSinceSpaceCheck >= SPACE_CHECK_BYTES) {
-                        writtenSinceSpaceCheck = 0
-                        if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
+    private fun copyModelFile(uri: Uri, modelFile: File, compressed: Boolean) {
+        val source = context.contentResolver.openInputStream(uri)
+            ?: throw IOException(uiText(R.string.tinyasr_file_unreadable))
+        copyModelInput(source, modelFile, compressed)
+    }
+
+    internal fun copyModelInput(source: InputStream, modelFile: File, compressed: Boolean) {
+        source.use { rawInput ->
+            val input = if (compressed) GZIPInputStream(rawInput) else rawInput
+            input.use { modelInput ->
+                FileOutputStream(modelFile).use { output ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    var writtenSinceSpaceCheck = 0L
+                    while (true) {
+                        val count = modelInput.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        writtenSinceSpaceCheck += count
+                        if (writtenSinceSpaceCheck >= SPACE_CHECK_BYTES) {
+                            writtenSinceSpaceCheck = 0
+                            if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
+                        }
                     }
                 }
             }
-        } ?: throw IOException(uiText(R.string.tinyasr_file_unreadable))
+        }
     }
 
     suspend fun reasonNotToLoad(model: TinyAsrLocalModel): String? =

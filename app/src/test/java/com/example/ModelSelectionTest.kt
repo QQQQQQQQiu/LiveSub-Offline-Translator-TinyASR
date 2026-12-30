@@ -25,7 +25,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
+import java.util.zip.GZIPOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -224,6 +228,35 @@ class ModelSelectionTest {
         assertEquals("Custom model", store.selected()?.name)
         assertEquals(listOf("en", "ru"), store.selected()?.model?.spokenCodes)
         assertFalse(File(context.filesDir, "tinyasr_models/user_tinyasr_unfinished.tmp").exists())
+    }
+
+    @Test
+    fun importingGzipModelUnpacksTzfAndPlainTzfPassesThrough() {
+        val store = TinyAsrModelStore(context, ModelManager(context).installer) { TrialReport(TrialResult.WORKS) }
+        val modelBytes = "TinyASR model payload".toByteArray()
+        val gzipFile = File(context.cacheDir, "ja.tzf.gz")
+        GZIPOutputStream(gzipFile.outputStream()).use { it.write(modelBytes) }
+
+        val uncompressedOutput = File(context.cacheDir, "unpacked-model.tzf")
+        FileInputStream(gzipFile).use { store.copyModelInput(it, uncompressedOutput, compressed = true) }
+        assertTrue(modelBytes.contentEquals(uncompressedOutput.readBytes()))
+
+        val plainOutput = File(context.cacheDir, "plain-model.tzf")
+        store.copyModelInput(ByteArrayInputStream(modelBytes), plainOutput, compressed = false)
+        assertTrue(modelBytes.contentEquals(plainOutput.readBytes()))
+    }
+
+    @Test
+    fun importingInvalidGzipFailsInsteadOfSavingTheCompressedBytes() {
+        val store = TinyAsrModelStore(context, ModelManager(context).installer) { TrialReport(TrialResult.WORKS) }
+        val output = File(context.cacheDir, "invalid-model.tzf")
+
+        try {
+            store.copyModelInput(ByteArrayInputStream(byteArrayOf(1, 2, 3)), output, compressed = true)
+            throw AssertionError("Invalid gzip input should fail")
+        } catch (_: IOException) {
+            assertFalse(output.exists())
+        }
     }
 
     @Test

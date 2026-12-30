@@ -137,7 +137,48 @@ If something doesn't work, feel free to [drop an issue](https://github.com/R-Dil
 
 ## Speech models
 
-TinyASR speech models are not downloaded by LiveSub. Import a compatible `.tzf` file in the Models tab; model files can be obtained separately from sources such as [Mumli](https://github.com/yshalsager/mumli).
+TinyASR speech models are not downloaded by LiveSub. Download a model from the upstream [TinyASR `models` directory](https://github.com/dkaraush/tinyasr/tree/main/models), then import its `.tzf.gz` file in the Models tab. LiveSub decompresses the gzip file and validates the contained `.tzf`; plain `.tzf` files are also accepted.
+
+| Model file | Download |
+|---|---|
+| `am.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/am.tzf.gz) |
+| `ar.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ar.tzf.gz) |
+| `be.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/be.tzf.gz) |
+| `bg-sr-hr-bs-sl-mk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bg-sr-hr-bs-sl-mk.tzf.gz) |
+| `bn.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bn.tzf.gz) |
+| `el.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/el.tzf.gz) |
+| `en-es-it-pt.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-es-it-pt.tzf.gz) |
+| `en-fa.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-fa.tzf.gz) |
+| `en-km.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-km.tzf.gz) |
+| `en-ru-uk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz) |
+| `fa.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fa.tzf.gz) |
+| `fr-de.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fr-de.tzf.gz) |
+| `gu-bn-pa-si-or-as.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/gu-bn-pa-si-or-as.tzf.gz) |
+| `he.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/he.tzf.gz) |
+| `hi-mr-ur.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hi-mr-ur.tzf.gz) |
+| `hu-fi-et.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hu-fi-et.tzf.gz) |
+| `id-ms.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/id-ms.tzf.gz) |
+| `ja.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ja.tzf.gz) |
+| `ka-hy.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ka-hy.tzf.gz) |
+| `kk-ky.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/kk-ky.tzf.gz) |
+| `ko.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ko.tzf.gz) |
+| `ku.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ku.tzf.gz) |
+| `lt-lv.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/lt-lv.tzf.gz) |
+| `mn.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/mn.tzf.gz) |
+| `my.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/my.tzf.gz) |
+| `nl-sv-no-da-is-af.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/nl-sv-no-da-is-af.tzf.gz) |
+| `pl-cs-sk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/pl-cs-sk.tzf.gz) |
+| `ro-sq.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ro-sq.tzf.gz) |
+| `ta-te-kn-ml.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ta-te-kn-ml.tzf.gz) |
+| `tg.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tg.tzf.gz) |
+| `th-lo.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/th-lo.tzf.gz) |
+| `tk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tk.tzf.gz) |
+| `tr-az.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tr-az.tzf.gz) |
+| `tt-ba.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tt-ba.tzf.gz) |
+| `uz.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/uz.tzf.gz) |
+| `vi.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/vi.tzf.gz) |
+| `yue.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/yue.tzf.gz) |
+| `zh.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/zh.tzf.gz) |
 
 **A better translator: VoxNexus** (384 MB). It is a translation model, not a speech model: find it in the Models tab under **Translation**. It does the finished sentences between any two of its 30 languages: Arabic, Bengali, Chinese, Czech, Dutch, English, French, German, Gujarati, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Marathi, Persian, Polish, Portuguese, Russian, Spanish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese. Google's packs still translate the words shown while someone is speaking, all other languages, and any line VoxNexus can't finish in time. It needs about 700 MB of free memory while you listen, so on a phone with little memory LiveSub stays with Google's packs and tells you.
 
@@ -149,7 +190,7 @@ An imported `.tzf` model provides the supported speech-recognition languages.
 
 LiveSub downloads its small Silero VAD speech detector when needed; this helper is not an ASR model.
 
-**Import a TinyASR model.** Import a raw `.tzf` model file from **Models → Imported TinyASR models**. LiveSub checks the file in its isolated model-trial process, keeps only languages it can translate, and then lets you select or delete the model. If the model has multiple native tags for one language (for example, Japanese variants or Simplified and Traditional Chinese), you can choose which variant to use. TinyASR is available on 64-bit ARM devices. The imported model itself is not sent anywhere.
+**Import a TinyASR model.** Import a `.tzf` or `.tzf.gz` model file from **Models → Imported TinyASR models**. LiveSub unpacks gzip files, checks the model in its isolated model-trial process, keeps only languages it can translate, and then lets you select or delete the model. If the model has multiple native tags for one language (for example, Japanese variants or Simplified and Traditional Chinese), you can choose which variant to use. TinyASR is available on 64-bit ARM devices. The imported model itself is not sent anywhere.
 
 | License | Models |
 |---|---|
