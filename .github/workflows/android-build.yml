@@ -131,7 +131,21 @@ jobs:
           fi
 
       - name: Android lint
-        run: bash ./gradlew --no-daemon --console=plain :app:lintGithubDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            log="$RUNNER_TEMP/android-lint-$attempt.log"
+            if bash ./gradlew --no-daemon --console=plain :app:lintGithubDebug 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if ! grep -Eq 'status code 429|Too Many Requests' "$log" || [ "$attempt" -eq 4 ]; then
+              exit 1
+            fi
+            delay=$((15 * 2 ** (attempt - 1)))
+            echo "Maven Central rate limited a dependency download; retrying in ${delay}s (attempt $((attempt + 1))/4)." >&2
+            sleep "$delay"
+          done
 
       - name: detekt
         shell: bash
