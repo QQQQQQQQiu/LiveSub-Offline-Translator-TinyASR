@@ -16,6 +16,8 @@ class TinyAsrSession(
     modelFile: File,
     vadFile: File,
     private val model: AsrModelConfig,
+    private val nativeLanguageCodes: List<String> = model.spokenCodes,
+    private val preferredNativeLanguage: String? = null,
     private val languageHint: String?,
     private val lines: SpeechLines,
     private val guardFirstRecognition: (() -> Unit) -> Unit
@@ -43,7 +45,7 @@ class TinyAsrSession(
                 val loadedLanguages = (0 until TinyAsr.nativeLangCount(models))
                     .mapNotNull { TinyAsr.nativeLang(models, it) }
                     .toSet()
-                check(model.spokenCodes.all { it in loadedLanguages }) { "TinyASR model language list does not match its catalog entry" }
+                check(nativeLanguageCodes.all { it in loadedLanguages }) { "TinyASR model language list does not match its catalog entry" }
                 if (languagesForSession().size > 1) {
                     languageId = TinyAsr.nativeLidLoadAsset(appContext.assets)
                     check(languageId != 0L) { "TinyASR language detector is unavailable" }
@@ -127,8 +129,12 @@ class TinyAsrSession(
         check(session != 0L) { "TinyASR could not start recognition" }
     }
 
-    private fun languagesForSession(): List<String> =
-        languageHint?.takeIf { it in model.spokenCodes }?.let(::listOf) ?: model.spokenCodes
+    private fun languagesForSession(): List<String> = tinyAsrLanguagesForSession(
+        nativeLanguageCodes,
+        model.spokenCodes,
+        preferredNativeLanguage,
+        languageHint
+    )
 
     private fun releaseNative() {
         if (session != 0L) TinyAsr.nativeSessionFree(session)
@@ -180,6 +186,31 @@ class TinyAsrSession(
             }
         }
     }
+}
+
+internal fun tinyAsrLanguagesForSession(
+    nativeLanguageCodes: List<String>,
+    supportedLanguageCodes: List<String>,
+    preferredNativeLanguage: String?,
+    languageHint: String?
+): List<String> {
+    val supported = supportedLanguageCodes.toSet()
+    val candidates = nativeLanguageCodes
+        .mapNotNull { nativeCode ->
+            tinyAsrLanguageCode(nativeCode, supported)?.let { translationCode -> translationCode to nativeCode }
+        }
+        .groupBy({ it.first }, { it.second })
+        .map { (translationCode, variants) ->
+            if (translationCode == "zh" && variants.size > 1) {
+                preferredNativeLanguage?.takeIf { it in variants } ?: variants.first()
+            } else {
+                variants.first()
+            }
+        }
+    val hinted = languageHint?.let { tinyAsrLanguageCode(it, supported) }
+    return hinted?.let { code -> candidates.firstOrNull { tinyAsrLanguageCode(it, supported) == code } }
+        ?.let(::listOf)
+        ?: candidates
 }
 
 internal object TinyAsrTranscript {

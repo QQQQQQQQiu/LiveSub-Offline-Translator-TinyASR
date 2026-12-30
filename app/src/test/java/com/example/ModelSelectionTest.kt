@@ -12,6 +12,7 @@ import com.example.asr.TrialReport
 import com.example.asr.TrialResult
 import com.example.asr.VoskModelStore
 import com.example.asr.tinyAsrLanguageCode
+import com.example.asr.tinyAsrLanguagesForSession
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -227,5 +228,47 @@ class ModelSelectionTest {
         assertEquals("zh", tinyAsrLanguageCode("cmn", supported))
         assertEquals("ja", tinyAsrLanguageCode("ja-JP", supported))
         assertNull(tinyAsrLanguageCode("yue-Hant", supported))
+    }
+
+    @Test
+    fun tinyAsrSessionUsesSelectedNativeChineseVariant() {
+        val nativeLanguages = listOf("zh-Hans", "zh-Hant", "en")
+
+        assertEquals(
+            listOf("zh-Hant", "en"),
+            tinyAsrLanguagesForSession(nativeLanguages, listOf("zh", "en"), "zh-Hant", null)
+        )
+        assertEquals(
+            listOf("zh-Hans"),
+            tinyAsrLanguagesForSession(nativeLanguages, listOf("zh", "en"), "zh-Hant", "zh")
+        )
+    }
+
+    @Test
+    fun existingTinyAsrModelRestoresNativeChineseVariantsAndSelection() = runBlocking {
+        val id = "user_tinyasr_chinese"
+        val directory = File(context.filesDir, "tinyasr_models/$id").apply { mkdirs() }
+        File(directory, TinyAsrModelStore.MODEL_FILE_NAME).writeBytes(ByteArray(1_100_000))
+        context.getSharedPreferences("tinyasr_model_store", Context.MODE_PRIVATE).edit()
+            .putString("selected_id", id)
+            .putString("name_$id", "Chinese model")
+            .putString("languages_$id", "zh")
+            .commit()
+
+        val manager = ModelManager(context)
+        val store = TinyAsrModelStore(context, manager.installer) {
+            TrialReport(TrialResult.WORKS, listOf("zh-Hant", "zh-Hans"))
+        }
+        val migrated = store.ensureNativeLanguages(id)!!
+
+        assertEquals(listOf("zh-Hant", "zh-Hans"), migrated.nativeLanguageCodes)
+        assertEquals("zh-Hans", migrated.selectedNativeLanguage)
+        store.selectNativeLanguage(id, "zh-Hant")
+        assertEquals("zh-Hant", store.models.value.single().selectedNativeLanguage)
+
+        val restored = TinyAsrModelStore(context, manager.installer) {
+            TrialReport(TrialResult.WORKS)
+        }.selected()
+        assertEquals("zh-Hant", restored?.selectedNativeLanguage)
     }
 }

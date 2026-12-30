@@ -255,6 +255,9 @@
     <string name="tinyasr_invalid_model">This file is not a usable TinyASR .tzf model.</string>
     <string name="tinyasr_not_tested">LiveSub could not safely test this model. Check that it is valid and try again.</string>
     <string name="tinyasr_no_supported_languages">This model has no languages supported by LiveSub.</string>
+    <string name="tinyasr_chinese_writing">Chinese: %1$s</string>
+    <string name="tinyasr_simplified_chinese">Simplified</string>
+    <string name="tinyasr_traditional_chinese">Traditional</string>
     <string name="tinyasr_import_failed">LiveSub could not install this model.</string>
     <string name="tinyasr_import_failed_reason">LiveSub could not install this model: %1$s</string>
     <string name="tinyasr_no_storage">There is not enough free storage to import this model.</string>

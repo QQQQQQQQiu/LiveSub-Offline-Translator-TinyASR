@@ -386,6 +386,11 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
         initializeSpeechRecognizer()
     }
 
+    fun selectTinyAsrVariant(modelId: String, languageCode: String) {
+        tinyAsrModelStore.selectNativeLanguage(modelId, languageCode)
+        if (tinyAsrModelStore.selectedId.value == modelId) initializeSpeechRecognizer()
+    }
+
     private fun listenForTinyAsrLanguage() {
         tinyAsrModelStore.selected()?.model?.spokenCodes?.singleOrNull()?.let { code ->
             translatorEngine.availableLanguages.firstOrNull { it.code == code }?.let(::setSourceLanguage)

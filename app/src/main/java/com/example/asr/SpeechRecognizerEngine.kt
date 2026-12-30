@@ -60,7 +60,8 @@ class SpeechRecognizerEngine(
         // Accuracy mode only: the spoken language the model is locked to (null = detect)
         val languageHint: String? = null,
         // The chosen spoken language, for models that use it without being locked to it
-        val expectedLanguage: String? = null
+        val expectedLanguage: String? = null,
+        val tinyAsrVariant: String? = null
     )
 
     /** [model] is null for an imported Vosk model. */
@@ -172,15 +173,18 @@ class SpeechRecognizerEngine(
     }
 
     private suspend fun loadTinyAsr(selected: TinyAsrLocalModel): Boolean {
-        val model = selected.model
-        val config = LoadedConfig(selected.id, languageHint = languageHintFor(model))
-        return load(config, model, selected.name, R.string.error_load, { tinyAsrModelStore.reasonNotToLoad(selected) }) {
+        val current = tinyAsrModelStore.ensureNativeLanguages(selected.id) ?: selected
+        val model = current.model
+        val config = LoadedConfig(selected.id, languageHint = languageHintFor(model), tinyAsrVariant = current.selectedNativeLanguage)
+        return load(config, model, current.name, R.string.error_load, { tinyAsrModelStore.reasonNotToLoad(current) }) {
             modelManager.crashGuard.guard(config.modelId) {
                 TinyAsrSession(
                     context = context,
-                    modelFile = selected.file,
+                    modelFile = current.file,
                     vadFile = modelManager.storage.fileOf(HelperModel.TINYASR_VAD),
                     model = model,
+                    nativeLanguageCodes = current.nativeLanguageCodes.ifEmpty { model.spokenCodes },
+                    preferredNativeLanguage = config.tinyAsrVariant,
                     languageHint = config.languageHint,
                     lines = lines,
                     guardFirstRecognition = { recognize -> modelManager.crashGuard.guard(config.modelId, recognize) }
@@ -223,6 +227,8 @@ class SpeechRecognizerEngine(
                 modelFile = files.encoderFile,
                 vadFile = modelManager.storage.fileOf(HelperModel.TINYASR_VAD),
                 model = files.model,
+                nativeLanguageCodes = files.model.spokenCodes,
+                preferredNativeLanguage = config.tinyAsrVariant,
                 languageHint = config.languageHint,
                 lines = lines,
                 guardFirstRecognition = { recognize -> modelManager.crashGuard.guard(id, recognize) }

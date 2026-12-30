@@ -255,6 +255,9 @@
     <string name="tinyasr_invalid_model">Это не подходящая модель TinyASR в формате .tzf.</string>
     <string name="tinyasr_not_tested">LiveSub не удалось безопасно проверить модель. Убедитесь, что файл исправен, и попробуйте ещё раз.</string>
     <string name="tinyasr_no_supported_languages">В этой модели нет языков, поддерживаемых LiveSub.</string>
+    <string name="tinyasr_chinese_writing">Китайская письменность: %1$s</string>
+    <string name="tinyasr_simplified_chinese">Упрощённая</string>
+    <string name="tinyasr_traditional_chinese">Традиционная</string>
     <string name="tinyasr_import_failed">LiveSub не удалось установить эту модель.</string>
     <string name="tinyasr_import_failed_reason">LiveSub не удалось установить эту модель: %1$s</string>
     <string name="tinyasr_no_storage">Для импорта модели недостаточно свободного места.</string>

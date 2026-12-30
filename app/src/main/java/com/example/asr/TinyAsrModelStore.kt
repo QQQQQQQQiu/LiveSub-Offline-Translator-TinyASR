@@ -23,7 +23,9 @@ data class TinyAsrLocalModel(
     val id: String,
     val name: String,
     val file: File,
-    val model: AsrModelConfig
+    val model: AsrModelConfig,
+    val nativeLanguageCodes: List<String>,
+    val selectedNativeLanguage: String?
 )
 
 class TinyAsrModelStore(
@@ -103,6 +105,8 @@ class TinyAsrModelStore(
             prefs.edit()
                 .putString(KEY_NAME_PREFIX + id, name)
                 .putString(KEY_LANGUAGES_PREFIX + id, languages.joinToString(","))
+                .putString(KEY_NATIVE_LANGUAGES_PREFIX + id, report.languages.joinToString(","))
+                .putString(KEY_SELECTED_LANGUAGE_PREFIX + id, preferredDefaultLanguage(report.languages))
                 .putString(KEY_SELECTED_ID, id)
                 .apply()
             trials.passed(id)
@@ -148,11 +152,41 @@ class TinyAsrModelStore(
     suspend fun reasonNotToLoad(model: TinyAsrLocalModel): String? =
         trials.reasonNotToLoad(model.id, model.name) { inspect(model.file.parentFile!!).result }
 
+    suspend fun ensureNativeLanguages(modelId: String): TinyAsrLocalModel? = withContext(Dispatchers.IO) {
+        var model = _models.value.firstOrNull { it.id == modelId } ?: return@withContext null
+        if (model.nativeLanguageCodes.isNotEmpty()) return@withContext model
+
+        val report = inspect(model.file.parentFile!!)
+        if (report.result != TrialResult.WORKS || report.languages.isEmpty()) return@withContext model
+        val languages = report.languages.mapNotNull { tinyAsrLanguageCode(it, model.model.spokenCodes.toSet()) }.distinct()
+        if (languages.isEmpty()) return@withContext model
+
+        prefs.edit()
+            .putString(KEY_LANGUAGES_PREFIX + modelId, languages.joinToString(","))
+            .putString(KEY_NATIVE_LANGUAGES_PREFIX + modelId, report.languages.joinToString(","))
+            .putString(KEY_SELECTED_LANGUAGE_PREFIX + modelId, preferredDefaultLanguage(report.languages))
+            .apply()
+        refresh()
+        model = _models.value.firstOrNull { it.id == modelId } ?: model
+        model
+    }
+
+    fun selectNativeLanguage(modelId: String, languageCode: String) {
+        val current = _models.value.firstOrNull { it.id == modelId } ?: return
+        if (languageCode !in current.nativeLanguageCodes || current.selectedNativeLanguage == languageCode) return
+        prefs.edit().putString(KEY_SELECTED_LANGUAGE_PREFIX + modelId, languageCode).apply()
+        _models.value = _models.value.map {
+            if (it.id == modelId) it.copy(selectedNativeLanguage = languageCode) else it
+        }
+    }
+
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         File(root, id).deleteRecursively()
         prefs.edit()
             .remove(KEY_NAME_PREFIX + id)
             .remove(KEY_LANGUAGES_PREFIX + id)
+            .remove(KEY_NATIVE_LANGUAGES_PREFIX + id)
+            .remove(KEY_SELECTED_LANGUAGE_PREFIX + id)
             .apply()
         trials.forget(id)
         if (_selectedId.value == id) select(null)
@@ -162,6 +196,10 @@ class TinyAsrModelStore(
     private fun readModel(directory: File): TinyAsrLocalModel? {
         val file = File(directory, MODEL_FILE_NAME)
         val languages = prefs.getString(KEY_LANGUAGES_PREFIX + directory.name, null)
+            ?.split(',')
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+        val nativeLanguages = prefs.getString(KEY_NATIVE_LANGUAGES_PREFIX + directory.name, null)
             ?.split(',')
             ?.filter { it.isNotBlank() }
             .orEmpty()
@@ -186,8 +224,18 @@ class TinyAsrModelStore(
             languageHints = languages,
             backend = AsrBackend.TINY_ASR
         )
-        return TinyAsrLocalModel(id, name, file, model)
+        val selectedNativeLanguage = prefs.getString(KEY_SELECTED_LANGUAGE_PREFIX + id, null)
+            ?.takeIf { it in nativeLanguages }
+            ?: preferredDefaultLanguage(nativeLanguages).takeIf { nativeLanguages.isNotEmpty() }
+        return TinyAsrLocalModel(id, name, file, model, nativeLanguages, selectedNativeLanguage)
     }
+
+    private fun preferredDefaultLanguage(languages: List<String>): String? =
+        languages.firstOrNull {
+            val parts = it.lowercase().replace('_', '-').split('-')
+            (parts.firstOrNull() == "zh" || parts.firstOrNull() == "cmn") && "hans" in parts
+        }
+            ?: languages.firstOrNull()
 
     internal companion object {
         const val TAG = "TinyAsrModelStore"
@@ -196,6 +244,8 @@ class TinyAsrModelStore(
         const val KEY_SELECTED_ID = "selected_id"
         const val KEY_NAME_PREFIX = "name_"
         const val KEY_LANGUAGES_PREFIX = "languages_"
+        const val KEY_NATIVE_LANGUAGES_PREFIX = "native_languages_"
+        const val KEY_SELECTED_LANGUAGE_PREFIX = "selected_language_"
         const val MIN_MODEL_BYTES = 1_000_000L
         const val MIN_FREE_BYTES = 100L * 1024 * 1024
         const val SPACE_CHECK_BYTES = 16L * 1024 * 1024

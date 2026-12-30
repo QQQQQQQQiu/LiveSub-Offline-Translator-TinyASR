@@ -3,6 +3,7 @@ package com.example.ui
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -58,6 +64,7 @@ fun TinyAsrModelsCard(viewModel: AudioTranslatorViewModel, onDelete: (DeleteRequ
             Spacer(modifier = Modifier.height(10.dp))
             models.filter { supportedDevice }.forEach { model ->
                 TinyAsrModelRow(
+                    viewModel,
                     model,
                     isSelected = selectedId == model.id,
                     onSelect = { viewModel.selectTinyAsrModel(model.id) }
@@ -92,7 +99,13 @@ fun TinyAsrModelsCard(viewModel: AudioTranslatorViewModel, onDelete: (DeleteRequ
 }
 
 @Composable
-private fun TinyAsrModelRow(model: TinyAsrLocalModel, isSelected: Boolean, onSelect: () -> Unit, onDelete: () -> Unit) {
+private fun TinyAsrModelRow(
+    viewModel: AudioTranslatorViewModel,
+    model: TinyAsrLocalModel,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit
+) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(model.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -101,11 +114,49 @@ private fun TinyAsrModelRow(model: TinyAsrLocalModel, isSelected: Boolean, onSel
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            ChineseScriptPicker(model, onSelect = { viewModel.selectTinyAsrVariant(model.id, it) })
             if (isSelected) Text(uiText(R.string.in_use), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
         if (!isSelected) OutlinedButton(onClick = onSelect) { Text(uiText(R.string.use)) }
         IconButton(onClick = onDelete) {
             Icon(Icons.Default.DeleteOutline, contentDescription = uiText(R.string.delete_name, model.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun ChineseScriptPicker(model: TinyAsrLocalModel, onSelect: (String) -> Unit) {
+    val choices = model.nativeLanguageCodes.mapNotNull { code ->
+        tinyAsrChineseScript(code)?.let { label -> code to label }
+    }.distinctBy { it.second }
+    if (choices.size < 2) return
+    var expanded by remember(model.id) { mutableStateOf(false) }
+    val selected = choices.firstOrNull { it.first == model.selectedNativeLanguage } ?: choices.first()
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.testTag("tinyasr_script_${model.id}")) {
+            Text(uiText(R.string.tinyasr_chinese_writing, uiText(selected.second)))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            choices.forEach { (code, label) ->
+                DropdownMenuItem(
+                    text = { Text(uiText(label)) },
+                    onClick = {
+                        expanded = false
+                        onSelect(code)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun tinyAsrChineseScript(code: String): Int? {
+    val parts = code.lowercase().replace('_', '-').split('-')
+    if (parts.firstOrNull() != "zh" && parts.firstOrNull() != "cmn") return null
+    val tag = parts.joinToString("-")
+    return when {
+        "hans" in tag || tag == "zh-cn" || tag == "zh-sg" -> R.string.tinyasr_simplified_chinese
+        "hant" in tag || tag in setOf("zh-tw", "zh-hk", "zh-mo") -> R.string.tinyasr_traditional_chinese
+        else -> null
     }
 }

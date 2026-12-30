@@ -4,7 +4,7 @@ name: Build APK
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -33,10 +33,16 @@ jobs:
       - name: Build APK
         run: bash ./gradlew --no-daemon --console=plain :app:assembleGithubDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: app-debug
-          path: app/build/outputs/apk/github/debug/app-github-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish APK to a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          tag="debug-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Debug APK (${GITHUB_REF_NAME} #${GITHUB_RUN_NUMBER})" \
+            --notes "Manual debug build from ${GITHUB_SHA}." \
+            --prerelease
