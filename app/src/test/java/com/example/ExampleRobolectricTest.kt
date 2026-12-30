@@ -37,7 +37,12 @@ class ExampleRobolectricTest {
     fun `verify speech recognizer engine says what is missing when the model is not ready`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val modelManager = com.example.asr.ModelManager(context)
-        val speechEngine = com.example.asr.SpeechRecognizerEngine(context, modelManager, com.example.asr.VoskModelStore(context))
+        val speechEngine = com.example.asr.SpeechRecognizerEngine(
+            context,
+            modelManager,
+            com.example.asr.VoskModelStore(context),
+            com.example.asr.TinyAsrModelStore(context, modelManager.installer)
+        )
 
         val ready = kotlinx.coroutines.runBlocking { speechEngine.initEngine() }
         assertEquals(false, ready)

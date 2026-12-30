@@ -61,8 +61,8 @@ sealed interface SetupStep {
 }
 
 /**
- * The first thing missing, or null when Start will work. [models] are the ones to suggest. [ownModel] is the name of the imported
- * Vosk model in use, if any; its language is known only when its name says so.
+ * The first thing missing, or null when Start will work. [models] are the ones to suggest.
+ * [ownModel] is an imported model's name; [ownModelLanguages] gives its known languages.
  */
 fun nextSetupStep(
     source: SupportedLanguage,
@@ -70,11 +70,12 @@ fun nextSetupStep(
     models: List<AsrModelConfig>,
     installed: Set<String>,
     ownModel: String?,
-    missingPacks: List<SupportedLanguage>
+    missingPacks: List<SupportedLanguage>,
+    ownModelLanguages: List<String>? = null
 ): SetupStep? {
     if (ownModel != null) {
-        val hears = voskLanguageOf(ownModel)
-        if (hears != null && !source.isAutoDetect && source.code != hears.code) {
+        val heardCodes = ownModelLanguages?.toSet() ?: voskLanguageOf(ownModel)?.let { setOf(it.code) }
+        if (heardCodes != null && !source.isAutoDetect && source.code !in heardCodes) {
             suggestModelFor(source.code, models, installed, selected.mode)?.let {
                 return SetupStep.ChangeModel(source, ownModel, it, it.id in installed)
             }

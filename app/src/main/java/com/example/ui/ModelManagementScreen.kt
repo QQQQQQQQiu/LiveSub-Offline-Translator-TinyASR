@@ -30,7 +30,7 @@ import com.example.ui.components.ConfirmDialog
 /** What the user is about to delete. */
 class DeleteRequest(val title: String, val message: String, val onConfirm: () -> Unit)
 
-/** The Models tab: speech models by latency, imported Vosk models, the translation model, and translation packs. */
+/** The Models tab: speech models by latency, imported models, the translation model, and translation packs. */
 @Composable
 fun ModelManagementScreen(
     viewModel: AudioTranslatorViewModel,
@@ -57,6 +57,7 @@ fun ModelManagementScreen(
         }
         groups.forEach { speechModels(viewModel, it, onDelete = { request -> pendingDelete = request }) }
         item { VoskModelsCard(viewModel, onDelete = { pendingDelete = it }) }
+        item { TinyAsrModelsCard(viewModel, onDelete = { pendingDelete = it }) }
         item { SectionHeader(uiText(R.string.translation), uiText(R.string.translation_text)) }
         item(key = "translator_model") { TranslatorModelCard(viewModel, onDelete = { pendingDelete = it }) }
         item { SectionHeader(uiText(R.string.translation_packs), uiText(R.string.translation_packs_text)) }

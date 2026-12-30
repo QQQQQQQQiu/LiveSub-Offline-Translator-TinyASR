@@ -23,5 +23,10 @@ enum class HelperModel(
         "_denoiser", "gtcrn_simple.onnx",
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx",
         "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534", 400_000L, "Noise remover"
+    ),
+    /** Silero model required by the tinyasr engine's streaming recognizer. */
+    TINYASR_VAD(
+        "_tinyasr_vad", "silero_vad.onnx", "${ModelCatalog.TINY_ASR_RELEASE_URL}/silero_vad.onnx",
+        "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31", 100_000L, "TinyASR speech detector"
     )
 }

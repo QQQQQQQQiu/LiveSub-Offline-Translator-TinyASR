@@ -173,6 +173,12 @@ class LanguageSupportTest {
         val leaveOwn = step(language("ja"), "sensevoice", setOf("sensevoice"), ownModel = "vosk-model-small-nl-0.22") as SetupStep.ChangeModel
         assertEquals("sensevoice", leaveOwn.fix.id)
         assertTrue(leaveOwn.isInstalled)
+        assertNull(
+            nextSetupStep(language("ar"), model("sensevoice"), models, emptySet(), "custom.tzf", emptyList(), listOf("ar"))
+        )
+        assertTrue(
+            nextSetupStep(language("ja"), model("sensevoice"), models, emptySet(), "custom.tzf", emptyList(), listOf("ar")) is SetupStep.ChangeModel
+        )
     }
 
     @Test

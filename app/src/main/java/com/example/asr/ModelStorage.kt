@@ -33,12 +33,17 @@ class ModelStorage(private val context: Context) {
 
     fun isInstalled(model: DownloadableModel): Boolean {
         removeRetiredFiles()
-        return isComplete(directoryOf(model), model)
+        if (!isComplete(directoryOf(model), model)) return false
+        return model !is AsrModelConfig || model.backend != AsrBackend.TINY_ASR || isInstalled(HelperModel.TINYASR_VAD)
     }
 
     /** True if [dir] holds every file of [model]. */
     fun isComplete(dir: File, model: DownloadableModel): Boolean =
-        if (model is AsrModelConfig) filesIn(dir, model) != null else model.fileNames.all { hasUsableModelFile(findFileInDir(dir, it), 1L) }
+        if (model is AsrModelConfig) {
+            if (model.backend == AsrBackend.TINY_ASR) findModelFiles(model, dir) != null else filesIn(dir, model) != null
+        } else {
+            model.fileNames.all { hasUsableModelFile(findFileInDir(dir, it), 1L) }
+        }
 
     /** The files to load for [model], or null when it isn't completely installed. */
     fun filesOf(model: AsrModelConfig): ResolvedModelFiles? {
@@ -48,6 +53,7 @@ class ModelStorage(private val context: Context) {
 
     /** The files of [model] in [dir], or null if one of them is missing or too small. */
     fun filesIn(dir: File, model: AsrModelConfig): ResolvedModelFiles? {
+        if (model.backend == AsrBackend.TINY_ASR && !isInstalled(HelperModel.TINYASR_VAD)) return null
         if (model.mode == RecognitionMode.SPEED) return findModelFiles(model, dir, null)
         return if (isInstalled(HelperModel.DETECTOR)) findModelFiles(model, dir, fileOf(HelperModel.DETECTOR)) else null
     }

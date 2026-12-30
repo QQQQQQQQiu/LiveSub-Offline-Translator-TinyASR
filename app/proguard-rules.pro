@@ -3,6 +3,10 @@
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 -dontwarn com.k2fsa.sherpa.onnx.**
 
+# tinyasr resolves native methods by the class and method names
+-keep class dev.tinyasr.app.TinyAsr { *; }
+-keep class dev.tinyasr.app.Opus { *; }
+
 # Vosk calls its library through JNA
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class * extends com.sun.jna.** { public *; }

@@ -8,6 +8,7 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 2. **Clean the sound** ([audio/AudioReader.kt](app/src/main/java/com/example/audio/AudioReader.kt)): `read` runs on its own thread: 16 kHz mono, background noise removed (`NoiseReducer`), then rumble filter, voice boost and noise gate (`VoiceIsolationProcessor`).
 3. **Recognize** ([asr/SpeechRecognizerEngine.kt](app/src/main/java/com/example/asr/SpeechRecognizerEngine.kt)): `feedAudioSamples` hands the sound to the loaded `RecognizerSession`:
    - `StreamingSession`: "Instant" (`RecognitionMode.SPEED`), words while they are spoken.
+   - `TinyAsrSession`: TinyASR streaming `.tzf` models. Its JNI model, language detector and sessions are serialized on one owner thread; the bundled native runtime is arm64-only.
    - `PhraseSession`: "About 1 second" (`RecognitionMode.ACCURACY`). `SpeechCutter` finds speech and cuts it at pauses, `OfflinePhraseRecognizer` recognizes each piece.
    - `VoskSession`: a model the user imported.
 4. **Make lines** ([asr/SpeechLines.kt](app/src/main/java/com/example/asr/SpeechLines.kt)): joins pieces into sentences, drops noise, and sends drafts and finished lines to `utteranceFlow`.
@@ -31,9 +32,10 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 
 ## Speech models
 
-- **Add one:** add an `AsrModelConfig` to `ModelCatalog.models` ([asr/ModelCatalog.kt](app/src/main/java/com/example/asr/ModelCatalog.kt)) and its text to `strings.xml` (English and Russian). It must come from `RELEASE_URL`, and there is one Instant model per language (`ModelSelectionTest` checks both). A new kind of model also needs a branch in `RecognizerLoader`.
-- **Install:** `ModelInstaller.downloadAndInstall` downloads and unpacks into a side folder, tries the model, and only then moves it into place.
-- **Broken model:** the native library ends the whole process when a file is bad, and Kotlin can't catch that. So `ModelTrialService` tries each new model in a process of its own: if that dies, the model isn't installed, `TrialRecords` remembers the file and the user sees why. If an installed model ends the app while it loads or recognizes for the first time, `LoadCrashGuard.removeModelThatCrashed` removes it at the next start. (An imported Vosk model is only switched off, and a model that Android closed the app over for memory is kept.) A crash later than that isn't caught.
+- **Add one:** add an `AsrModelConfig` to `ModelCatalog.models` ([asr/ModelCatalog.kt](app/src/main/java/com/example/asr/ModelCatalog.kt)) and its text to `strings.xml` (English and Russian). Sherpa models use `RELEASE_URL`; TinyASR raw `.tzf` models use the TinyASR backend and Mumli release artifacts.
+- **Install:** `ModelInstaller.downloadAndInstall` downloads and verifies the model, unpacks archives or stores TinyASR's raw `.tzf` file into a side folder, tries the model, and only then moves it into place.
+- **Import:** `VoskModelStore` accepts Vosk ZIPs; `TinyAsrModelStore` accepts raw `.tzf` files, validates them in `ModelTrialService`, and stores the detected language codes beside the private model file.
+- **Broken model:** the native library ends the whole process when a file is bad, and Kotlin can't catch that. So `ModelTrialService` tries each new or imported model in a process of its own: if that dies, the model isn't installed, `TrialRecords` remembers the file and the user sees why. If an installed model ends the app while it loads or recognizes for the first time, `LoadCrashGuard.removeModelThatCrashed` removes it at the next start. A model that Android closed the app over for memory is kept from automatic loading. A crash later than that isn't caught.
 
 ## The downloadable translator
 

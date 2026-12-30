@@ -9,6 +9,7 @@ import com.example.ErrorKind
 import com.example.R
 import com.example.i18n.uiText
 import com.example.translate.VoxNexusModel
+import java.io.File
 
 /**
  * A damaged model file makes the native loader abort the whole app; that can't be caught. So the
@@ -82,6 +83,11 @@ class LoadCrashGuard(
             return null
         }
         Log.e(TAG, "Loading $id crashed the app last time; removing it")
+        if (id.startsWith(TinyAsrModelStore.MODEL_ID_PREFIX)) {
+            removeImportedTinyAsr(id, isProvenBad = exit == LastExit.CRASHED)
+            AppErrors.report(context, ErrorKind.ENGINE, uiText(R.string.error_model_removed), uiText(R.string.error_model_damaged, tinyAsrName(id)))
+            return null
+        }
         when (id) {
             HelperModel.DENOISER.folder -> turnOffDenoiser()
             // A checked copy is downloaded again
@@ -112,6 +118,11 @@ class LoadCrashGuard(
     }
 
     private fun stopLoadingAtLaunch(id: String) {
+        if (id.startsWith(TinyAsrModelStore.MODEL_ID_PREFIX)) {
+            prefs.edit().putString(KEY_NO_AUTO_LOAD_ID, id).commit()
+            val name = tinyAsrName(id)
+            return AppErrors.report(context, ErrorKind.ENGINE, uiText(R.string.error_model_too_big_title, name), uiText(R.string.error_model_too_big, name))
+        }
         val model = ModelCatalog.downloadable.firstOrNull { it.id == id } ?: return
         if (id == VoxNexusModel.id) {
             stopUsingTranslator()
@@ -136,6 +147,19 @@ class LoadCrashGuard(
         if (isProvenBad) trials.installedFileFailed(model.id) else trials.forget(model.id)
         AppErrors.report(context, ErrorKind.ENGINE, uiText(R.string.error_model_removed), uiText(R.string.error_model_damaged, model.name))
     }
+
+    private fun removeImportedTinyAsr(id: String, isProvenBad: Boolean) {
+        File(context.filesDir, "tinyasr_models/$id").deleteRecursively()
+        val modelPrefs = context.getSharedPreferences("tinyasr_model_store", Context.MODE_PRIVATE)
+        val edit = modelPrefs.edit().remove("name_$id").remove("languages_$id")
+        if (modelPrefs.getString("selected_id", null) == id) edit.remove("selected_id")
+        edit.apply()
+        if (isProvenBad) trials.installedFileFailed(id) else trials.forget(id)
+    }
+
+    private fun tinyAsrName(id: String): String =
+        context.getSharedPreferences("tinyasr_model_store", Context.MODE_PRIVATE).getString("name_$id", null)
+            ?: "TinyASR model"
 
     private companion object {
         const val TAG = "ModelManager"

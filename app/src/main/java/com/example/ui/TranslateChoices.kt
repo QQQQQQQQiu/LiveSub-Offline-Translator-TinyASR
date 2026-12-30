@@ -98,7 +98,9 @@ private fun LanguageChoice(viewModel: AudioTranslatorViewModel) {
         spokenLanguages = spokenLanguages,
         subtitleLanguages = viewModel.subtitleLanguages,
         detectedCode = detectedCode.takeIf { isCapturing },
-        spokenNote = { language -> spokenLanguageNote(language, model, modelName.takeIf { voskId != null }, viewModel.suggestibleModels, installed, latency) },
+        spokenNote = { language ->
+            spokenLanguageNote(language, model, modelName.takeIf { voskId != null }, viewModel.suggestibleModels, installed, latency)
+        },
         onSourceSelected = { viewModel.setSourceLanguage(it) },
         onTargetSelected = { viewModel.setTargetLanguage(it) },
         onSwap = { viewModel.swapLanguages() }
@@ -146,19 +148,23 @@ private fun ModelChoice(viewModel: AudioTranslatorViewModel, onOpenModels: () ->
     val model by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
     val modelName by viewModel.selectedSpeechModelName.collectAsStateWithLifecycle()
     val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
+    val tinyAsrId by viewModel.tinyAsrModelStore.selectedId.collectAsStateWithLifecycle()
     val latency by viewModel.recognitionMode.collectAsStateWithLifecycle()
     val installed by viewModel.readyModelIds.collectAsStateWithLifecycle()
     val languageWaits by viewModel.languageWaitsForStart.collectAsStateWithLifecycle()
     SpeechModelLine(
         modelName = modelName,
         latency = if (voskId != null) "Vosk" else latencyLabel(latency),
-        isInstalled = voskId != null || model.id in installed,
+        isInstalled = voskId != null || tinyAsrId != null || model.id in installed,
         help = if (voskId != null) voskHelp(modelName) else languageHelp(source, model, languageWaits),
         onChange = onOpenModels
     )
     if (isCapturing || source.isAutoDetect || voskId != null) return
     betterModelFor(source.code, model, viewModel.suggestibleModels, installed)?.let { better ->
-        BetterModelLine(viewModel, better, source.uiName, isInstalled = better.id in installed, isCurrentInstalled = model.id in installed)
+        BetterModelLine(
+            viewModel, better, source.uiName, isInstalled = better.id in installed,
+            isCurrentInstalled = model.id in installed || tinyAsrId != null
+        )
     }
 }
 

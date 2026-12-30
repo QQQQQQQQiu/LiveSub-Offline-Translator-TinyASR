@@ -1,5 +1,6 @@
 package com.example.asr
 
+import android.os.Build
 import androidx.annotation.StringRes
 import com.example.R
 import com.example.i18n.uiLanguageName
@@ -12,11 +13,13 @@ import com.example.translate.VoxNexusModel
  */
 enum class RecognitionMode { SPEED, ACCURACY }
 
-/** How an Accuracy-mode model is loaded (which sherpa-onnx offline model config it uses). */
+enum class AsrBackend { SHERPA_ONNX, TINY_ASR }
+
+/** How an Accuracy-mode Sherpa-ONNX model is loaded. */
 enum class OfflineFamily { SENSE_VOICE, WHISPER, MOONSHINE, TRANSDUCER, OMNILINGUAL }
 
 /**
- * A speech recognition model for Sherpa-ONNX.
+ * A speech recognition model.
  *
  * The file names match the files inside the archive; a blank name means the model has no such
  * file (SenseVoice is a single model file, Whisper and Moonshine have no joiner). For Moonshine,
@@ -50,7 +53,7 @@ data class AsrModelConfig(
     val modelType: String = "",
     // Set for Accuracy-mode models only
     val offlineFamily: OfflineFamily? = null,
-    // Spoken-language codes the model can be locked to (SenseVoice, Whisper); empty if it can't
+    // Spoken-language codes the model can be locked to (SenseVoice, Whisper, TinyASR); empty if it can't
     val languageHints: List<String> = emptyList(),
     // Streaming: audio from just before a restart that is fed again to the fresh stream, because
     // the decoder hadn't used it yet. Without it, words after a pause were cut (letters wrong
@@ -63,7 +66,8 @@ data class AsrModelConfig(
     // No longer offered, because it hears too badly; still works for people who have it
     val isRetired: Boolean = false,
     // The model writes only capital letters, which read badly and translate badly
-    val writesUpperCase: Boolean = false
+    val writesUpperCase: Boolean = false,
+    val backend: AsrBackend = AsrBackend.SHERPA_ONNX
 ) : DownloadableModel {
     val mode: RecognitionMode get() = if (offlineFamily == null) RecognitionMode.SPEED else RecognitionMode.ACCURACY
     val isMultilingual: Boolean get() = languageCode == "multi"
@@ -80,6 +84,7 @@ data class AsrModelConfig(
 object ModelCatalog {
     // Official sherpa-onnx model release (GitHub)
     const val RELEASE_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models"
+    const val TINY_ASR_RELEASE_URL = "https://github.com/yshalsager/mumli/releases/download/v1.3"
 
     private const val STREAM_REPLAY_SEC = 0.4f
 
@@ -326,10 +331,49 @@ object ModelCatalog {
             license = "MIT",
             offlineFamily = OfflineFamily.WHISPER,
             languageHints = WHISPER_ANY_LANGUAGE
+        ),
+        AsrModelConfig(
+            id = "tinyasr_en_ru_uk",
+            name = "TinyASR (English, Russian, Ukrainian)",
+            languageCode = "multi",
+            spokenCodes = listOf("en", "ru", "uk"),
+            about = R.string.about_tinyasr_multilingual,
+            downloadUrl = "$TINY_ASR_RELEASE_URL/en-ru-uk.tzf",
+            totalSizeBytes = 38_257_705L,
+            archiveSha256 = "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+            memoryMb = 60,
+            encoderFilename = "model.tzf",
+            decoderFilename = "",
+            joinerFilename = "",
+            tokensFilename = "model.tzf",
+            license = "GPL-3.0-or-later",
+            languageHints = listOf("en", "ru", "uk"),
+            backend = AsrBackend.TINY_ASR
+        ),
+        AsrModelConfig(
+            id = "tinyasr_ar",
+            name = "TinyASR (Arabic)",
+            languageCode = "ar",
+            spokenCodes = listOf("ar"),
+            about = R.string.about_tinyasr_ar,
+            downloadUrl = "$TINY_ASR_RELEASE_URL/ar.tzf",
+            totalSizeBytes = 47_732_701L,
+            archiveSha256 = "9d7104277ee5cb5e6e2b66ad135ea1eea841ea43b1eb4108227e1ad47bcfaf41",
+            memoryMb = 60,
+            encoderFilename = "model.tzf",
+            decoderFilename = "",
+            joinerFilename = "",
+            tokensFilename = "model.tzf",
+            license = "GPL-3.0-or-later",
+            languageHints = listOf("ar"),
+            backend = AsrBackend.TINY_ASR
         )
     )
 
-    fun modelsFor(mode: RecognitionMode): List<AsrModelConfig> = models.filter { it.mode == mode }
+    val availableModels: List<AsrModelConfig>
+        get() = models.filter { it.backend != AsrBackend.TINY_ASR || Build.SUPPORTED_ABIS.contains("arm64-v8a") }
+
+    fun modelsFor(mode: RecognitionMode): List<AsrModelConfig> = availableModels.filter { it.mode == mode }
 
     private fun kroko(code: String, language: String, sizeBytes: Long, sha256: String, memoryMb: Int) = AsrModelConfig(
         id = "kroko_$code",

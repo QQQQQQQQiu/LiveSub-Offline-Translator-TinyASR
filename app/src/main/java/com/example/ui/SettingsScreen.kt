@@ -129,12 +129,13 @@ private fun ListeningSettings(settings: AppSettings, viewModel: AudioTranslatorV
         val model by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
         val ready by viewModel.readyModelIds.collectAsStateWithLifecycle()
         val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
+        val tinyAsrId by viewModel.tinyAsrModelStore.selectedId.collectAsStateWithLifecycle()
         val modelName by viewModel.selectedSpeechModelName.collectAsStateWithLifecycle()
         val noiseRemovalNote by viewModel.noiseRemovalNote.collectAsStateWithLifecycle()
         LatencyPreference(
             mode = mode.takeIf { voskId == null },
             modelName = modelName,
-            isModelInstalled = voskId != null || model.id in ready,
+            isModelInstalled = voskId != null || tinyAsrId != null || model.id in ready,
             onSelect = { viewModel.setRecognitionMode(it) },
             onOpenModels = onOpenModels,
             modifier = Modifier.padding(bottom = 10.dp)

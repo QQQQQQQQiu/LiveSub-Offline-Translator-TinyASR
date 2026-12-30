@@ -1,0 +1,11 @@
+LiveSub contains the tinyasr speech-recognition engine and TinyASR model files.
+tinyasr and its model files are licensed under GNU GPL version 3 or later.
+The tinyasr source is in third_party/tinyasr and the JNI bridge is in
+app/src/main/cpp/tinyasr_jni.c. The arm64 JNI library and language detector
+asset were built and distributed by Mumli v1.3; their corresponding source is
+included in this repository. The JNI library also contains the Opus codec,
+whose source and BSD-3-Clause license are in third_party/opus.
+
+LiveSub source files that were previously distributed under the MIT License
+remain available under that license; see LICENSE-MIT. The combined application,
+including tinyasr, is distributed under GNU GPL version 3 or later; see LICENSE.

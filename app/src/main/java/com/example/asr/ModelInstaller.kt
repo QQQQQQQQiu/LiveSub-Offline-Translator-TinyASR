@@ -204,6 +204,7 @@ class ModelInstaller(
         ((model.totalSizeBytes - alreadyHereBytes).coerceAtLeast(0L) / (1024L * 1024L)) + (model.memoryMb * 11L / 10L) + 100L
 
     private fun fetchHelpers(model: AsrModelConfig) {
+        if (model.backend == AsrBackend.TINY_ASR) ensureInstalled(HelperModel.TINYASR_VAD)
         if (model.mode == RecognitionMode.ACCURACY) ensureInstalled(HelperModel.DETECTOR)
         // Both latencies use the noise remover; without it, audio is used as it is
         try {
@@ -234,8 +235,17 @@ class ModelInstaller(
         staging.mkdirs()
         val job = currentCoroutineContext()
         val sha256 = try {
-            unpackModelArchive(storage.archiveOf(model), staging, model.fileNames, { job.ensureActive() }) { fileName, progress ->
-                _downloadState.value = ModelDownloadState.Extracting(fileName, progress)
+            if (model is AsrModelConfig && model.backend == AsrBackend.TINY_ASR) {
+                job.ensureActive()
+                val target = File(staging, model.encoderFilename)
+                storage.archiveOf(model).copyTo(target, overwrite = true)
+                job.ensureActive()
+                _downloadState.value = ModelDownloadState.Extracting(target.name, 1f)
+                sha256Of(target)
+            } else {
+                unpackModelArchive(storage.archiveOf(model), staging, model.fileNames, { job.ensureActive() }) { fileName, progress ->
+                    _downloadState.value = ModelDownloadState.Extracting(fileName, progress)
+                }
             }
         } catch (e: IOException) {
             // A damaged archive would fail the same way every time it is continued

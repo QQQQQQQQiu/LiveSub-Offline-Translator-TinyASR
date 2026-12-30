@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class SpeechRecognizerEngine(
     private val context: Context,
     private val modelManager: ModelManager,
-    private val voskModelStore: VoskModelStore
+    private val voskModelStore: VoskModelStore,
+    private val tinyAsrModelStore: TinyAsrModelStore
 ) {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
@@ -85,7 +86,9 @@ class SpeechRecognizerEngine(
 
     /** True when the loaded model is told which language to listen for, once, at Start. */
     val isLockedAtStart: Boolean
-        get() = loaded?.let { it.model?.languageHints?.isNotEmpty() == true || it.config.expectedLanguage != null } == true
+        get() = loaded?.let {
+            it.model?.backend == AsrBackend.TINY_ASR || it.model?.languageHints?.isNotEmpty() == true || it.config.expectedLanguage != null
+        } == true
 
     // ---- Audio ----
 
@@ -93,8 +96,12 @@ class SpeechRecognizerEngine(
     fun beginCapture() {
         synchronized(recognizerLock) {
             lines.onCaptureStart()
-            loaded?.session?.onCaptureStart()
             runtimeErrorReported = false
+            try {
+                loaded?.session?.onCaptureStart()
+            } catch (t: Throwable) {
+                reportRuntimeError(t)
+            }
         }
         _isFallingBehind.value = false
         activeCaptureSessions.incrementAndGet()
@@ -120,7 +127,13 @@ class SpeechRecognizerEngine(
 
     /** Capture stopped: finishes the sentence in progress. Can wait for the model. */
     fun flushCurrentSegment() {
-        synchronized(recognizerLock) { loaded?.session?.finish() }
+        synchronized(recognizerLock) {
+            try {
+                loaded?.session?.finish()
+            } catch (t: Throwable) {
+                reportRuntimeError(t)
+            }
+        }
     }
 
     // ---- Loading ----
@@ -141,7 +154,12 @@ class SpeechRecognizerEngine(
                 return@withLock true
             }
             val vosk = voskModelStore.selected()
-            if (vosk != null) loadVosk(vosk) else loadSelected()
+            val tinyAsr = tinyAsrModelStore.selected()
+            when {
+                vosk != null -> loadVosk(vosk)
+                tinyAsr != null -> loadTinyAsr(tinyAsr)
+                else -> loadSelected()
+            }
         }
     }
 
@@ -150,6 +168,24 @@ class SpeechRecognizerEngine(
         return load(config, model = null, selected.name, R.string.error_load_vosk, { voskModelStore.reasonNotToLoad(selected) }) {
             val (model, recognizer) = voskModelStore.loadGuarded(selected.id) { RecognizerLoader.vosk(selected.directory) }
             VoskSession(model, recognizer, lines, guardFirstRecognition = { recognize -> voskModelStore.loadGuarded(selected.id, recognize) })
+        }
+    }
+
+    private suspend fun loadTinyAsr(selected: TinyAsrLocalModel): Boolean {
+        val model = selected.model
+        val config = LoadedConfig(selected.id, languageHint = languageHintFor(model))
+        return load(config, model, selected.name, R.string.error_load, { tinyAsrModelStore.reasonNotToLoad(selected) }) {
+            modelManager.crashGuard.guard(config.modelId) {
+                TinyAsrSession(
+                    context = context,
+                    modelFile = selected.file,
+                    vadFile = modelManager.storage.fileOf(HelperModel.TINYASR_VAD),
+                    model = model,
+                    languageHint = config.languageHint,
+                    lines = lines,
+                    guardFirstRecognition = { recognize -> modelManager.crashGuard.guard(config.modelId, recognize) }
+                )
+            }
         }
     }
 
@@ -162,14 +198,35 @@ class SpeechRecognizerEngine(
             return false
         }
         val model = files.model
-        val config = if (model.mode == RecognitionMode.SPEED) LoadedConfig(model.id, endpoints = endpointSettings)
+        val config = if (model.backend == AsrBackend.TINY_ASR) {
+            LoadedConfig(model.id, languageHint = languageHintFor(model))
+        } else if (model.mode == RecognitionMode.SPEED) LoadedConfig(model.id, endpoints = endpointSettings)
             // Endpoint settings don't apply: the speech detector finds the phrases
             else LoadedConfig(
                 model.id, languageHint = languageHintFor(model),
                 expectedLanguage = spokenLanguageHint?.takeIf { model.offlineFamily == OfflineFamily.OMNILINGUAL || it in model.contextCodes }
             )
         return load(config, model, model.name, R.string.error_load, { modelManager.reasonNotToLoad(model) }) {
-            if (config.endpoints != null) streamingSession(files, config.endpoints) else phraseSession(files, config)
+            when {
+                model.backend == AsrBackend.TINY_ASR -> tinyAsrSession(files, config)
+                config.endpoints != null -> streamingSession(files, config.endpoints)
+                else -> phraseSession(files, config)
+            }
+        }
+    }
+
+    private fun tinyAsrSession(files: ResolvedModelFiles, config: LoadedConfig): RecognizerSession {
+        val id = files.model.id
+        return modelManager.crashGuard.guard(id) {
+            TinyAsrSession(
+                context = context,
+                modelFile = files.encoderFile,
+                vadFile = modelManager.storage.fileOf(HelperModel.TINYASR_VAD),
+                model = files.model,
+                languageHint = config.languageHint,
+                lines = lines,
+                guardFirstRecognition = { recognize -> modelManager.crashGuard.guard(id, recognize) }
+            )
         }
     }
 
@@ -245,7 +302,7 @@ class SpeechRecognizerEngine(
             // Only a language Whisper knows; otherwise it detects the language itself
             model.languageHints == ModelCatalog.WHISPER_ANY_LANGUAGE ->
                 hint.takeIf { it in ModelCatalog.WHISPER_LANGUAGE_CODES }
-            hint in model.languageHints -> hint
+            hint in model.languageHints || model.backend == AsrBackend.TINY_ASR && hint in model.spokenCodes -> hint
             else -> null
         }
     }
@@ -262,7 +319,9 @@ class SpeechRecognizerEngine(
      * replace it (not installed). Otherwise a deleted or switched-off model stayed in memory.
      */
     fun releaseIfNotSelected() {
-        val wanted = voskModelStore.selected()?.let { VOSK_PREFIX + it.id } ?: modelManager.choice.selectedModel.value.id
+        val wanted = voskModelStore.selected()?.let { VOSK_PREFIX + it.id }
+            ?: tinyAsrModelStore.selected()?.id
+            ?: modelManager.choice.selectedModel.value.id
         val id = loaded?.config?.modelId ?: return
         if (id != wanted) onModelDeleted(id)
     }

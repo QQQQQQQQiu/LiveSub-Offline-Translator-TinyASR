@@ -20,6 +20,7 @@ import com.example.asr.ModelDownloadState
 import com.example.asr.ModelManager
 import com.example.asr.RecognitionMode
 import com.example.asr.SpeechRecognizerEngine
+import com.example.asr.TinyAsrModelStore
 import com.example.asr.VoskModelStore
 import com.example.data.AppDatabase
 import com.example.data.AppSettings
@@ -54,6 +55,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     private val context: Context get() = getApplication()
     private val modelManager: ModelManager = SharedEngines.models(context)
     val voskModelStore: VoskModelStore = SharedEngines.voskModels(context)
+    val tinyAsrModelStore: TinyAsrModelStore = SharedEngines.tinyAsrModels(context)
     private val speechEngine: SpeechRecognizerEngine = SharedEngines.speech(context)
     private val translatorEngine: LocalTranslatorEngine = SharedEngines.translator(context)
     private val transcriptDao = AppDatabase.getInstance(context).transcriptDao()
@@ -99,7 +101,15 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     val partialDownloads: StateFlow<Map<String, Long>> = modelManager.installer.partialDownloads
     val needsDetectorIds: StateFlow<Set<String>> = modelManager.needsDetectorIds
     val failedModelIds: StateFlow<Set<String>> = modelManager.failedModelIds
-    val selectedAsrModel: StateFlow<AsrModelConfig> = modelManager.choice.selectedModel
+    val selectedAsrModel: StateFlow<AsrModelConfig> = combine(
+        modelManager.choice.selectedModel,
+        tinyAsrModelStore.models,
+        tinyAsrModelStore.selectedId
+    ) { builtIn, tinyModels, tinyId ->
+        tinyModels.firstOrNull { it.id == tinyId }?.model ?: builtIn
+    }.whileShown(
+        tinyAsrModelStore.selected()?.model ?: modelManager.choice.selectedModel.value
+    )
     val chosenAsrModelIds: StateFlow<Map<RecognitionMode, String>> = modelManager.choice.chosenModelIds
     val readyModelIds: StateFlow<Set<String>> = modelManager.readyModelIds
     val isTranslatorInstalled: StateFlow<Boolean> = modelManager.isTranslatorInstalled
@@ -120,12 +130,35 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     // Speed (streaming, word by word) or Accuracy (whole phrases). Each remembers its own model.
     val recognitionMode: StateFlow<RecognitionMode> = modelManager.choice.mode
 
+    private val importedModelInfo = combine(
+        voskModelStore.models,
+        voskModelStore.selectedId,
+        tinyAsrModelStore.models,
+        tinyAsrModelStore.selectedId
+    ) { voskModels, voskId, tinyAsrModels, tinyAsrId ->
+        val vosk = voskModels.firstOrNull { it.id == voskId }
+        val tinyAsr = tinyAsrModels.firstOrNull { it.id == tinyAsrId }
+        when {
+            vosk != null -> vosk.name to voskLanguageOf(vosk.name)?.let { listOf(it.code) }
+            tinyAsr != null -> tinyAsr.name to tinyAsr.model.spokenCodes
+            else -> null to null
+        }
+    }.whileShown(importedModelInfoNow())
+
+    private fun importedModelInfoNow(): Pair<String?, List<String>?> {
+        val vosk = voskModelStore.models.value.firstOrNull { it.id == voskModelStore.selectedId.value }
+        val tinyAsr = tinyAsrModelStore.models.value.firstOrNull { it.id == tinyAsrModelStore.selectedId.value }
+        return when {
+            vosk != null -> vosk.name to voskLanguageOf(vosk.name)?.let { listOf(it.code) }
+            tinyAsr != null -> tinyAsr.name to tinyAsr.model.spokenCodes
+            else -> null to null
+        }
+    }
+
     val selectedSpeechModelName: StateFlow<String> = combine(
         modelManager.choice.selectedModel,
-        voskModelStore.models,
-        voskModelStore.selectedId
-    ) { builtIn, voskModels, voskId ->
-        voskModels.firstOrNull { it.id == voskId }?.name ?: builtIn.name
+        importedModelInfo
+    ) { builtIn, imported -> imported.first ?: builtIn.name
     }.whileShown(modelManager.choice.selectedModel.value.name)
 
     // The chosen phrase model can't keep up on this phone (shown as a warning while capturing)
@@ -142,16 +175,14 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     val lastDetectedLanguage: StateFlow<String?> = translatorEngine.lastDetectedLanguage
     val heardLanguage: StateFlow<String?> = translatorEngine.heardLanguage
 
-    // Only languages a speech model can hear. An imported Vosk model may be for any
-    // language, unless its name says which.
-    val spokenLanguages: StateFlow<List<SupportedLanguage>> = voskModelStore.selectedId
-        .map { spokenLanguagesFor(it) }
-        .whileShown(spokenLanguagesFor(voskModelStore.selectedId.value))
+    // Imported Vosk languages may be unknown; TinyASR languages come from the checked model file.
+    val spokenLanguages: StateFlow<List<SupportedLanguage>> = importedModelInfo
+        .map { (name, codes) -> spokenLanguagesFor(name, codes) }
+        .whileShown(spokenLanguagesFor(importedModelInfo.value.first, importedModelInfo.value.second))
 
-    private fun spokenLanguagesFor(voskId: String?): List<SupportedLanguage> {
-        val ownLanguage = voskModelStore.models.value.firstOrNull { it.id == voskId }?.let { voskLanguageOf(it.name) }
-        if (voskId != null && ownLanguage == null) return translatorEngine.availableLanguages
-        val codes = speakableCodes(ModelCatalog.models) + setOfNotNull(ownLanguage?.code)
+    private fun spokenLanguagesFor(ownModel: String?, ownCodes: List<String>?): List<SupportedLanguage> {
+        if (ownModel != null && ownCodes == null) return translatorEngine.availableLanguages
+        val codes = speakableCodes(ModelCatalog.availableModels) + ownCodes.orEmpty()
         return translatorEngine.availableLanguages.filter { it.isAutoDetect || it.code in codes }
     }
 
@@ -164,13 +195,13 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     val setupStep: StateFlow<SetupStep?> = combine(
         combine(modelManager.hasScannedModels, modelManager.readyModelIds, modelManager.failedModelIds) { hasScanned, installed, _ -> hasScanned to installed },
         modelManager.choice.selectedModel,
-        voskModelStore.selectedId,
+        importedModelInfo,
         sourceLanguage,
         translatorEngine.missingPacks
-    ) { (hasScanned, installed), selected, voskId, source, missing ->
+    ) { (hasScanned, installed), selected, (ownModel, ownLanguages), source, missing ->
         // Nothing is known before the first scan; don't flash "download a model"
         if (!hasScanned) null else nextSetupStep(
-            source, selected, modelManager.suggestibleModels, installed, ownModel = voskModelStore.models.value.firstOrNull { it.id == voskId }?.name,
+            source, selected, modelManager.suggestibleModels, installed, ownModel = ownModel, ownModelLanguages = ownLanguages,
             missingPacks = subtitleLanguages.filter { it.code in missing }
         )
     }.whileShown(null)
@@ -233,13 +264,16 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     fun initializeSpeechRecognizer(isAppLaunch: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             speechEngine.spokenLanguageHint = sourceLanguage.value.takeUnless { it.isAutoDetect }?.code
-            if (voskModelStore.selected() == null) {
+            val tinyAsr = tinyAsrModelStore.selected()
+            if (voskModelStore.selected() == null && tinyAsr == null) {
                 val model = modelManager.choice.selectedModel.value
                 if (!modelManager.isSelectedModelReady()) {
                     speechEngine.releaseIfNotSelected()
                     return@launch
                 }
                 if (isAppLaunch && !modelManager.crashGuard.mayLoadAtLaunch(model.id)) return@launch
+            } else if (isAppLaunch && tinyAsr != null && !modelManager.crashGuard.mayLoadAtLaunch(tinyAsr.id)) {
+                return@launch
             }
             // Single-flight; a no-op if this model is already loaded or a capture is running.
             speechEngine.initEngine()
@@ -297,6 +331,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
 
     fun setRecognitionMode(mode: RecognitionMode) {
         voskModelStore.select(null)
+        tinyAsrModelStore.select(null)
         modelManager.choice.setMode(mode)
         // Load that mode's model now if installed (no-op during capture; applies on next start)
         initializeSpeechRecognizer()
@@ -304,6 +339,7 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
 
     fun selectAsrModel(model: AsrModelConfig) {
         voskModelStore.select(null)
+        tinyAsrModelStore.select(null)
         modelManager.choice.selectModel(model)
         // Load the new selection now if it is installed (no-op during capture; it then
         // takes effect on the next start).
@@ -321,9 +357,48 @@ class AudioTranslatorViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun selectVoskModel(modelId: String?) {
+        tinyAsrModelStore.select(null)
         voskModelStore.select(modelId)
         listenForVoskLanguage()
         initializeSpeechRecognizer()
+    }
+
+    fun importTinyAsrModel(uri: Uri) {
+        viewModelScope.launch {
+            val languages = translatorEngine.targetAvailableLanguages.map { it.code }.toSet()
+            if (tinyAsrModelStore.importModel(uri, tinyAsrModelStore.fileNameOf(uri), languages)) {
+                voskModelStore.select(null)
+                modelManager.choice.setMode(RecognitionMode.SPEED)
+                listenForTinyAsrLanguage()
+                initializeSpeechRecognizer()
+            }
+            modelManager.storage.refreshAvailableMb()
+        }
+    }
+
+    fun selectTinyAsrModel(modelId: String?) {
+        voskModelStore.select(null)
+        if (modelId != null) {
+            modelManager.choice.setMode(RecognitionMode.SPEED)
+        }
+        tinyAsrModelStore.select(modelId)
+        listenForTinyAsrLanguage()
+        initializeSpeechRecognizer()
+    }
+
+    private fun listenForTinyAsrLanguage() {
+        tinyAsrModelStore.selected()?.model?.spokenCodes?.singleOrNull()?.let { code ->
+            translatorEngine.availableLanguages.firstOrNull { it.code == code }?.let(::setSourceLanguage)
+        }
+    }
+
+    fun deleteTinyAsrModel(modelId: String) {
+        viewModelScope.launch {
+            tinyAsrModelStore.delete(modelId)
+            withContext(Dispatchers.IO) { speechEngine.onModelDeleted(modelId) }
+            initializeSpeechRecognizer()
+            modelManager.storage.refreshAvailableMb()
+        }
     }
 
     /** A Vosk model hears one language: with another one selected, its text is translated wrongly. */

@@ -246,12 +246,26 @@
     <string name="get_it">Get it</string>
     <string name="vosk_title">Your own Vosk model</string>
     <string name="vosk_text">For a language missing above: download a small model as a ZIP from alphacephei.com/vosk/models, then import it here.</string>
+    <string name="tinyasr_custom_title">Your own TinyASR model</string>
+    <string name="tinyasr_custom_text">Import a TinyASR .tzf file. LiveSub checks the model and lists its supported languages. The required speech detector is downloaded if missing.</string>
+    <string name="tinyasr_arm64_only">TinyASR models are available on 64-bit ARM devices only.</string>
+    <string name="tinyasr_custom_name">TinyASR model</string>
+    <string name="tinyasr_tzf_required">Choose a .tzf model file.</string>
+    <string name="tinyasr_file_unreadable">LiveSub could not read that file.</string>
+    <string name="tinyasr_invalid_model">This file is not a usable TinyASR .tzf model.</string>
+    <string name="tinyasr_not_tested">LiveSub could not safely test this model. Check that it is valid and try again.</string>
+    <string name="tinyasr_no_supported_languages">This model has no languages supported by LiveSub.</string>
+    <string name="tinyasr_import_failed">LiveSub could not install this model.</string>
+    <string name="tinyasr_import_failed_reason">LiveSub could not install this model: %1$s</string>
+    <string name="tinyasr_no_storage">There is not enough free storage to import this model.</string>
+    <string name="delete_tinyasr_text">LiveSub cannot download it again. To use it later, import its .tzf file again.</string>
     <string name="in_use">In use</string>
     <string name="use">Use</string>
     <string name="delete_name">Delete %1$s</string>
     <string name="use_built_in">Use the built-in models instead</string>
     <string name="importing">Importing…</string>
     <string name="import_zip">Import a ZIP</string>
+    <string name="import_tzf">Import a .tzf file</string>
     <string name="storage_free">%1$s free on this phone</string>
     <string name="storage_low">%1$s free on this phone, too little for most models</string>
     <string name="download_name_busy">Download %1$s, %2$s. Another download is running</string>
@@ -443,5 +457,8 @@
     <string name="about_omnilingual">Meta Omnilingual ASR, 300M. The only model here for Hindi, Telugu, Persian, Hebrew, Swahili and many others. It writes no punctuation and spells out numbers, so subtitles are rougher. 2026.</string>
     <string name="about_whisper_base">OpenAI Whisper Base, with punctuation. Pick the spoken language for best results. Can invent text during music. 2022.</string>
     <string name="about_whisper_small">OpenAI Whisper Small. More accurate than Base, but about three times slower: on many phones it can\'t keep up with live speech, so subtitles lag. Try Base first. 2022.</string>
+    <string name="about_tinyasr_multilingual">Compact streaming TinyASR model for English, Russian and Ukrainian. Select a spoken language or use Auto-Detect. GPL-3.0-or-later. Available on 64-bit ARM devices.</string>
+    <string name="about_tinyasr_ar">Compact streaming TinyASR model for Arabic. GPL-3.0-or-later. Available on 64-bit ARM devices.</string>
+    <string name="about_tinyasr_imported">User-imported TinyASR streaming model. Languages are detected from the model file.</string>
     <string name="about_moonshine">Useful Sensors Moonshine v2, trained on this one language. Small and quick, with punctuation. 2026.</string>
 </resources>

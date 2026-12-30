@@ -246,12 +246,26 @@
     <string name="get_it">Скачать</string>
     <string name="vosk_title">Своя модель Vosk</string>
     <string name="vosk_text">Для языка, которого нет выше: скачайте небольшую модель в ZIP с alphacephei.com/vosk/models и импортируйте её здесь.</string>
+    <string name="tinyasr_custom_title">Своя модель TinyASR</string>
+    <string name="tinyasr_custom_text">Импортируйте файл TinyASR .tzf. LiveSub проверит модель и покажет поддерживаемые языки. Если речевого детектора нет, приложение его скачает.</string>
+    <string name="tinyasr_arm64_only">Модели TinyASR доступны только на устройствах с 64-разрядным ARM.</string>
+    <string name="tinyasr_custom_name">Модель TinyASR</string>
+    <string name="tinyasr_tzf_required">Выберите файл модели .tzf.</string>
+    <string name="tinyasr_file_unreadable">LiveSub не удалось прочитать этот файл.</string>
+    <string name="tinyasr_invalid_model">Это не подходящая модель TinyASR в формате .tzf.</string>
+    <string name="tinyasr_not_tested">LiveSub не удалось безопасно проверить модель. Убедитесь, что файл исправен, и попробуйте ещё раз.</string>
+    <string name="tinyasr_no_supported_languages">В этой модели нет языков, поддерживаемых LiveSub.</string>
+    <string name="tinyasr_import_failed">LiveSub не удалось установить эту модель.</string>
+    <string name="tinyasr_import_failed_reason">LiveSub не удалось установить эту модель: %1$s</string>
+    <string name="tinyasr_no_storage">Для импорта модели недостаточно свободного места.</string>
+    <string name="delete_tinyasr_text">LiveSub не может скачать её снова. Чтобы использовать её позже, импортируйте файл .tzf ещё раз.</string>
     <string name="in_use">Используется</string>
     <string name="use">Выбрать</string>
     <string name="delete_name">Удалить %1$s</string>
     <string name="use_built_in">Вернуться к встроенным моделям</string>
     <string name="importing">Импорт…</string>
     <string name="import_zip">Импортировать ZIP</string>
+    <string name="import_tzf">Импортировать файл .tzf</string>
     <string name="storage_free">На телефоне свободно %1$s</string>
     <string name="storage_low">На телефоне свободно %1$s: для большинства моделей этого мало</string>
     <string name="download_name_busy">Скачать %1$s, %2$s. Уже идёт другая загрузка</string>
@@ -443,5 +457,8 @@
     <string name="about_omnilingual">Meta Omnilingual ASR, 300M. Единственная здесь модель для хинди, телугу, персидского, иврита, суахили и многих других языков. Не ставит знаки препинания и пишет числа словами, поэтому субтитры грубее. 2026.</string>
     <string name="about_whisper_base">OpenAI Whisper Base, со знаками препинания. Лучше работает, если выбрать язык речи. Во время музыки может выдумывать текст. 2022.</string>
     <string name="about_whisper_small">OpenAI Whisper Small. Точнее Base, но примерно втрое медленнее: на многих телефонах не успевает за речью, и субтитры отстают. Сначала попробуйте Base. 2022.</string>
+    <string name="about_tinyasr_multilingual">Компактная потоковая модель TinyASR для английского, русского и украинского. Выберите язык речи или включите автоопределение. GPL-3.0-or-later. Доступна на устройствах ARM64.</string>
+    <string name="about_tinyasr_ar">Компактная потоковая модель TinyASR для арабского языка. GPL-3.0-or-later. Доступна на устройствах ARM64.</string>
+    <string name="about_tinyasr_imported">Импортированная потоковая модель TinyASR. Языки определяются по файлу модели.</string>
     <string name="about_moonshine">Useful Sensors Moonshine v2, обучена только на этом языке. Лёгкая и быстрая, расставляет знаки препинания. 2026.</string>
 </resources>

@@ -6,6 +6,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.asr.ModelCatalog
 import com.example.asr.ModelManager
+import com.example.asr.RecognitionMode
+import com.example.asr.TinyAsrModelStore
+import com.example.asr.TrialReport
+import com.example.asr.TrialResult
 import com.example.asr.VoskModelStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -32,7 +36,9 @@ class ModelSelectionTest {
         context = ApplicationProvider.getApplicationContext()
         modelsDir = File(context.filesDir, "models")
         modelsDir.deleteRecursively()
+        File(context.filesDir, "tinyasr_models").deleteRecursively()
         context.getSharedPreferences("asr_model_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("tinyasr_model_store", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun writeModelFiles(dir: File, encoder: String, decoder: String, joiner: String, tokenLines: Int = 500) {
@@ -51,14 +57,17 @@ class ModelSelectionTest {
     }
 
     @Test
-    fun catalogueHasOneModelPerLanguageAndOneMultilingual() {
+    fun sherpaStreamingCatalogueHasOneModelPerLanguageAndOneMultilingual() {
         val manager = ModelManager(context)
-        // Instant (streaming) models: one per language plus one multilingual
+        // Sherpa instant (streaming) models: one per language plus one multilingual
         val streaming = ModelCatalog.modelsFor(com.example.asr.RecognitionMode.SPEED)
-        val single = streaming.filter { !it.isMultilingual }
-        assertEquals(1, streaming.count { it.isMultilingual })
+        val sherpa = streaming.filter { it.backend == com.example.asr.AsrBackend.SHERPA_ONNX }
+        val single = sherpa.filter { !it.isMultilingual }
+        assertEquals(1, sherpa.count { it.isMultilingual })
         assertEquals(single.size, single.map { it.languageCode }.toSet().size)
-        assertTrue(ModelCatalog.models.all { it.downloadUrl.startsWith(ModelCatalog.RELEASE_URL) })
+        assertTrue(ModelCatalog.models.all { it.downloadUrl.startsWith("https://") })
+        assertTrue(ModelCatalog.models.filter { it.backend == com.example.asr.AsrBackend.TINY_ASR }
+            .all { it.downloadUrl.startsWith(ModelCatalog.TINY_ASR_RELEASE_URL) && it.tokensFilename == it.encoderFilename })
     }
 
     @Test
@@ -78,6 +87,25 @@ class ModelSelectionTest {
         assertEquals("kroko_fr", loaded!!.model.id)
         assertTrue(loaded.encoderFile.canonicalPath.startsWith(manager.storage.directoryOf(manager.model("kroko_fr")).canonicalPath))
         assertFalse("Flat folder must be removed", File(context.filesDir, ModelStorage.LEGACY_FLAT_DIR).exists())
+    }
+
+    @Test
+    fun tinyAsrModelIsResolvedFromItsSingleTzfFile() {
+        val manager = ModelManager(context)
+        val model = ModelCatalog.models.first { it.id == "tinyasr_ar" }
+        val modelFile = File(manager.storage.directoryOf(model), model.encoderFilename).apply {
+            parentFile?.mkdirs()
+            writeBytes(ByteArray(1_100_000))
+        }
+        manager.storage.fileOf(com.example.asr.HelperModel.TINYASR_VAD).apply {
+            parentFile?.mkdirs()
+            writeBytes(ByteArray(100_000))
+        }
+
+        manager.choice.selectModel(model)
+
+        assertEquals(modelFile.canonicalFile, manager.selectedModelFiles()?.encoderFile?.canonicalFile)
+        assertEquals(RecognitionMode.SPEED, manager.choice.mode.value)
     }
 
     @Test
@@ -166,5 +194,26 @@ class ModelSelectionTest {
         VoskModelStore(context)
         assertFalse(leftover.exists())
         assertFalse(copiedZip.exists())
+    }
+
+    @Test
+    fun importedTinyAsrModelAndLanguageMetadataAreRestored() {
+        val id = "user_tinyasr_test"
+        val directory = File(context.filesDir, "tinyasr_models/$id").apply { mkdirs() }
+        File(directory, TinyAsrModelStore.MODEL_FILE_NAME).writeBytes(ByteArray(1_100_000))
+        File(context.filesDir, "tinyasr_models/user_tinyasr_unfinished.tmp").mkdirs()
+        context.getSharedPreferences("tinyasr_model_store", Context.MODE_PRIVATE).edit()
+            .putString("selected_id", id)
+            .putString("name_$id", "Custom model")
+            .putString("languages_$id", "en,ru")
+            .commit()
+
+        val manager = ModelManager(context)
+        val store = TinyAsrModelStore(context, manager.installer) { TrialReport(TrialResult.WORKS) }
+
+        assertEquals(id, store.selected()?.id)
+        assertEquals("Custom model", store.selected()?.name)
+        assertEquals(listOf("en", "ru"), store.selected()?.model?.spokenCodes)
+        assertFalse(File(context.filesDir, "tinyasr_models/user_tinyasr_unfinished.tmp").exists())
     }
 }

@@ -63,7 +63,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
         synchronized(lock) {
             val mode = _mode.value
             if (savedFor(mode) != null) return
-            val installed = ModelCatalog.models.filter { it.mode == mode && it.id in ready }
+            val installed = ModelCatalog.availableModels.filter { it.mode == mode && it.id in ready }
             val pick = installed.firstOrNull { it.id == defaultIdFor(mode) } ?: installed.firstOrNull() ?: return
             remember(pick)
             _selectedModel.value = pick
@@ -95,7 +95,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
     fun onDeleted(model: AsrModelConfig, ready: Set<String>) {
         synchronized(lock) {
             if (chosenFor(model.mode).id != model.id) return
-            val fallback = ModelCatalog.models.firstOrNull { it.mode == model.mode && it.id in ready } ?: return
+            val fallback = ModelCatalog.availableModels.firstOrNull { it.mode == model.mode && it.id in ready } ?: return
             remember(fallback)
             if (_mode.value == model.mode) _selectedModel.value = fallback
         }
@@ -116,7 +116,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
 
     private fun savedFor(mode: RecognitionMode): AsrModelConfig? {
         val saved = prefs.getString(keyFor(mode), null)
-        return ModelCatalog.models.firstOrNull { it.id == saved && it.mode == mode }
+        return ModelCatalog.availableModels.firstOrNull { it.id == saved && it.mode == mode }
     }
 
     private fun keyFor(mode: RecognitionMode) = if (mode == RecognitionMode.SPEED) KEY_SELECTED_MODEL_ID else KEY_SELECTED_ACCURATE_MODEL_ID

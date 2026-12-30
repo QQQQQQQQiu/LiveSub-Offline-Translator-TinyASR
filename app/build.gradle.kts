@@ -19,7 +19,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     // Installed speech models are tried again when this changes (see TrialRecords)
-    buildConfigField("String", "SPEECH_LIBRARIES", "\"sherpa ${libs.versions.sherpaOnnx.get()}, vosk ${libs.versions.vosk.get()}\"")
+    buildConfigField("String", "SPEECH_LIBRARIES", "\"sherpa ${libs.versions.sherpaOnnx.get()}, vosk ${libs.versions.vosk.get()}, tinyasr mumli-v1.3\"")
 
     ndk {
       abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
