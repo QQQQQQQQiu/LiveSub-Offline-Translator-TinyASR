@@ -12,7 +12,7 @@ android {
   buildToolsVersion = "36.0.0"
 
   defaultConfig {
-    applicationId = "io.github.rdilipkumar.livesub"
+    applicationId = "io.github.livesub.tinyasr"
     minSdk = 29
     targetSdk = 35
     versionCode = 14

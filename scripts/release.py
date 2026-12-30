@@ -19,7 +19,7 @@ from pathlib import Path
 import bsdiff4
 
 REPO = "R-Dilipkumar/LiveSub-Offline-Translator"
-PACKAGE = "io.github.rdilipkumar.livesub"
+PACKAGE = "io.github.livesub.tinyasr"
 # Every release so far has this key; Android refuses an update signed with another one
 CERTIFICATE_SHA256 = "ed5597e6"
 RELEASES_WITH_PATCH = 5

@@ -63,7 +63,7 @@ Get the latest APK from the [latest release](https://github.com/R-Dilipkumar/Liv
 
 Test builds are signed with a debug key, so Android may warn that the developer is unknown.
 
-**Upgrading from v1.2.0 or older:** from v1.2.1 the app has a new package name (`io.github.rdilipkumar.livesub`), so it installs as a separate app. Uninstall the old LiveSub first; downloaded models and history don't carry over.
+**Upgrading from v1.2.0 or older:** from v1.2.1 the app has a new package name (`io.github.livesub.tinyasr`), so it installs as a separate app. Uninstall the old LiveSub first; downloaded models and history don't carry over.
 
 ## How to use
 
