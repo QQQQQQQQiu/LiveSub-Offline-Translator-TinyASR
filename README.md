@@ -139,46 +139,48 @@ If something doesn't work, feel free to [drop an issue](https://github.com/R-Dil
 
 TinyASR speech models are not downloaded by LiveSub. Download a model from the upstream [TinyASR `models` directory](https://github.com/dkaraush/tinyasr/tree/main/models), then import its `.tzf.gz` file in the Models tab. LiveSub decompresses the gzip file and validates the contained `.tzf`; plain `.tzf` files are also accepted.
 
-| Model file | Download |
-|---|---|
-| `am.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/am.tzf.gz) |
-| `ar.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ar.tzf.gz) |
-| `be.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/be.tzf.gz) |
-| `bg-sr-hr-bs-sl-mk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bg-sr-hr-bs-sl-mk.tzf.gz) |
-| `bn.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bn.tzf.gz) |
-| `el.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/el.tzf.gz) |
-| `en-es-it-pt.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-es-it-pt.tzf.gz) |
-| `en-fa.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-fa.tzf.gz) |
-| `en-km.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-km.tzf.gz) |
-| `en-ru-uk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz) |
-| `fa.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fa.tzf.gz) |
-| `fr-de.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fr-de.tzf.gz) |
-| `gu-bn-pa-si-or-as.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/gu-bn-pa-si-or-as.tzf.gz) |
-| `he.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/he.tzf.gz) |
-| `hi-mr-ur.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hi-mr-ur.tzf.gz) |
-| `hu-fi-et.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hu-fi-et.tzf.gz) |
-| `id-ms.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/id-ms.tzf.gz) |
-| `ja.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ja.tzf.gz) |
-| `ka-hy.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ka-hy.tzf.gz) |
-| `kk-ky.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/kk-ky.tzf.gz) |
-| `ko.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ko.tzf.gz) |
-| `ku.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ku.tzf.gz) |
-| `lt-lv.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/lt-lv.tzf.gz) |
-| `mn.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/mn.tzf.gz) |
-| `my.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/my.tzf.gz) |
-| `nl-sv-no-da-is-af.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/nl-sv-no-da-is-af.tzf.gz) |
-| `pl-cs-sk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/pl-cs-sk.tzf.gz) |
-| `ro-sq.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ro-sq.tzf.gz) |
-| `ta-te-kn-ml.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ta-te-kn-ml.tzf.gz) |
-| `tg.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tg.tzf.gz) |
-| `th-lo.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/th-lo.tzf.gz) |
-| `tk.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tk.tzf.gz) |
-| `tr-az.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tr-az.tzf.gz) |
-| `tt-ba.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tt-ba.tzf.gz) |
-| `uz.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/uz.tzf.gz) |
-| `vi.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/vi.tzf.gz) |
-| `yue.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/yue.tzf.gz) |
-| `zh.tzf.gz` | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/zh.tzf.gz) |
+The codes in the filenames identify languages, not countries. The countries and regions below are examples of where each language is commonly spoken.
+
+| Model file | Language codes and countries/regions | Download |
+|---|---|---|
+| `am.tzf.gz` | am: Ethiopia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/am.tzf.gz) |
+| `ar.tzf.gz` | ar: Middle East and North Africa | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ar.tzf.gz) |
+| `be.tzf.gz` | be: Belarus | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/be.tzf.gz) |
+| `bg-sr-hr-bs-sl-mk.tzf.gz` | bg: Bulgaria; sr: Serbia; hr: Croatia; bs: Bosnia and Herzegovina; sl: Slovenia; mk: North Macedonia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bg-sr-hr-bs-sl-mk.tzf.gz) |
+| `bn.tzf.gz` | bn: Bangladesh and India | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/bn.tzf.gz) |
+| `el.tzf.gz` | el: Greece and Cyprus | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/el.tzf.gz) |
+| `en-es-it-pt.tzf.gz` | en: United Kingdom, United States, and others; es: Spain and Latin America; it: Italy; pt: Portugal and Brazil | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-es-it-pt.tzf.gz) |
+| `en-fa.tzf.gz` | en: United Kingdom, United States, and others; fa: Iran and Afghanistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-fa.tzf.gz) |
+| `en-km.tzf.gz` | en: United Kingdom, United States, and others; km: Cambodia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-km.tzf.gz) |
+| `en-ru-uk.tzf.gz` | en: United Kingdom, United States, and others; ru: Russia and other countries; uk: Ukraine | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/en-ru-uk.tzf.gz) |
+| `fa.tzf.gz` | fa: Iran and Afghanistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fa.tzf.gz) |
+| `fr-de.tzf.gz` | fr: France and other countries; de: Germany, Austria, and Switzerland | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/fr-de.tzf.gz) |
+| `gu-bn-pa-si-or-as.tzf.gz` | gu: India; bn: Bangladesh and India; pa: India and Pakistan; si: Sri Lanka; or: India (Odisha); as: India (Assam) | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/gu-bn-pa-si-or-as.tzf.gz) |
+| `he.tzf.gz` | he: Israel | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/he.tzf.gz) |
+| `hi-mr-ur.tzf.gz` | hi: India; mr: India; ur: Pakistan and India | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hi-mr-ur.tzf.gz) |
+| `hu-fi-et.tzf.gz` | hu: Hungary; fi: Finland; et: Estonia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/hu-fi-et.tzf.gz) |
+| `id-ms.tzf.gz` | id: Indonesia; ms: Malaysia, Brunei, and Singapore | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/id-ms.tzf.gz) |
+| `ja.tzf.gz` | ja: Japan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ja.tzf.gz) |
+| `ka-hy.tzf.gz` | ka: Georgia; hy: Armenia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ka-hy.tzf.gz) |
+| `kk-ky.tzf.gz` | kk: Kazakhstan; ky: Kyrgyzstan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/kk-ky.tzf.gz) |
+| `ko.tzf.gz` | ko: South Korea and North Korea | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ko.tzf.gz) |
+| `ku.tzf.gz` | ku: Kurdish regions of Turkey, Iraq, Iran, and Syria | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ku.tzf.gz) |
+| `lt-lv.tzf.gz` | lt: Lithuania; lv: Latvia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/lt-lv.tzf.gz) |
+| `mn.tzf.gz` | mn: Mongolia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/mn.tzf.gz) |
+| `my.tzf.gz` | my: Myanmar | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/my.tzf.gz) |
+| `nl-sv-no-da-is-af.tzf.gz` | nl: Netherlands and Belgium; sv: Sweden; no: Norway; da: Denmark; is: Iceland; af: South Africa | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/nl-sv-no-da-is-af.tzf.gz) |
+| `pl-cs-sk.tzf.gz` | pl: Poland; cs: Czechia; sk: Slovakia | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/pl-cs-sk.tzf.gz) |
+| `ro-sq.tzf.gz` | ro: Romania; sq: Albania and Kosovo | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ro-sq.tzf.gz) |
+| `ta-te-kn-ml.tzf.gz` | ta: India and Sri Lanka; te: India; kn: India; ml: India | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/ta-te-kn-ml.tzf.gz) |
+| `tg.tzf.gz` | tg: Tajikistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tg.tzf.gz) |
+| `th-lo.tzf.gz` | th: Thailand; lo: Laos | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/th-lo.tzf.gz) |
+| `tk.tzf.gz` | tk: Turkmenistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tk.tzf.gz) |
+| `tr-az.tzf.gz` | tr: Türkiye; az: Azerbaijan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tr-az.tzf.gz) |
+| `tt-ba.tzf.gz` | tt: Russia (Tatarstan); ba: Russia (Bashkortostan) | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/tt-ba.tzf.gz) |
+| `uz.tzf.gz` | uz: Uzbekistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/uz.tzf.gz) |
+| `vi.tzf.gz` | vi: Vietnam | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/vi.tzf.gz) |
+| `yue.tzf.gz` | yue: Hong Kong and Guangdong, China | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/yue.tzf.gz) |
+| `zh.tzf.gz` | zh: China, Taiwan, and Singapore | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/zh.tzf.gz) |
 
 **A better translator: VoxNexus** (384 MB). It is a translation model, not a speech model: find it in the Models tab under **Translation**. It does the finished sentences between any two of its 30 languages: Arabic, Bengali, Chinese, Czech, Dutch, English, French, German, Gujarati, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Marathi, Persian, Polish, Portuguese, Russian, Spanish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese. Google's packs still translate the words shown while someone is speaking, all other languages, and any line VoxNexus can't finish in time. It needs about 700 MB of free memory while you listen, so on a phone with little memory LiveSub stays with Google's packs and tells you.
 
