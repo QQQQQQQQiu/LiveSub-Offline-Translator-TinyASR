@@ -4,6 +4,8 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
 }
 
+val splitApk = providers.gradleProperty("splitApk").orNull == "true"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -21,14 +23,16 @@ android {
     // Installed speech models are tried again when this changes (see TrialRecords)
     buildConfigField("String", "SPEECH_LIBRARIES", "\"sherpa ${libs.versions.sherpaOnnx.get()}, vosk ${libs.versions.vosk.get()}, tinyasr mumli-v1.3\"")
 
-    ndk {
-      abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
+    if (!splitApk) {
+      ndk {
+        abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
+      }
     }
   }
 
   splits {
     abi {
-      isEnable = providers.gradleProperty("splitApk").orNull == "true"
+      isEnable = splitApk
       reset()
       include("arm64-v8a", "armeabi-v7a", "x86_64")
       isUniversalApk = false
