@@ -11,6 +11,7 @@ import com.example.asr.TinyAsrModelStore
 import com.example.asr.TrialReport
 import com.example.asr.TrialResult
 import com.example.asr.VoskModelStore
+import com.example.asr.tinyAsrLanguageCode
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,5 +216,16 @@ class ModelSelectionTest {
         assertEquals("Custom model", store.selected()?.name)
         assertEquals(listOf("en", "ru"), store.selected()?.model?.spokenCodes)
         assertFalse(File(context.filesDir, "tinyasr_models/user_tinyasr_unfinished.tmp").exists())
+    }
+
+    @Test
+    fun tinyAsrRegionalAndChineseLanguageTagsMapToTranslatorCodes() {
+        val supported = setOf("zh", "ja", "en")
+
+        assertEquals("zh", tinyAsrLanguageCode("zh-Hans", supported))
+        assertEquals("zh", tinyAsrLanguageCode("zh_CN", supported))
+        assertEquals("zh", tinyAsrLanguageCode("cmn", supported))
+        assertEquals("ja", tinyAsrLanguageCode("ja-JP", supported))
+        assertNull(tinyAsrLanguageCode("yue-Hant", supported))
     }
 }

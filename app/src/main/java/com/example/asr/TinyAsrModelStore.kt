@@ -95,7 +95,7 @@ class TinyAsrModelStore(
                 TrialResult.BROKEN -> throw IOException(uiText(R.string.tinyasr_invalid_model))
                 TrialResult.NOT_CHECKED -> throw IOException(uiText(R.string.tinyasr_not_tested))
             }
-            val languages = report.languages.filter { it in supportedLanguages }.distinct()
+            val languages = report.languages.mapNotNull { tinyAsrLanguageCode(it, supportedLanguages) }.distinct()
             if (languages.isEmpty()) throw IOException(uiText(R.string.tinyasr_no_supported_languages))
             if (!staging.renameTo(destination)) throw IOException(uiText(R.string.tinyasr_import_failed))
 
@@ -202,4 +202,13 @@ class TinyAsrModelStore(
         const val BUFFER_SIZE = 64 * 1024
         const val BYTES_PER_MB = 1024L * 1024L
     }
+}
+
+internal fun tinyAsrLanguageCode(nativeCode: String, supportedLanguages: Set<String>): String? {
+    val baseCode = nativeCode.trim().substringBefore('-').substringBefore('_').lowercase()
+    val translationCode = when (baseCode) {
+        "cmn" -> "zh"
+        else -> baseCode
+    }
+    return translationCode.takeIf { it in supportedLanguages }
 }
