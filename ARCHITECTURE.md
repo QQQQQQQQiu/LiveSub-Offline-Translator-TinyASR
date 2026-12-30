@@ -7,10 +7,7 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 1. **Start** ([service/AudioCaptureService.kt](app/src/main/java/com/example/service/AudioCaptureService.kt)): `onStartCommand` opens the recording (`AudioInput`), loads the speech model and starts an `AudioReader`.
 2. **Clean the sound** ([audio/AudioReader.kt](app/src/main/java/com/example/audio/AudioReader.kt)): `read` runs on its own thread: 16 kHz mono, background noise removed (`NoiseReducer`), then rumble filter, voice boost and noise gate (`VoiceIsolationProcessor`).
 3. **Recognize** ([asr/SpeechRecognizerEngine.kt](app/src/main/java/com/example/asr/SpeechRecognizerEngine.kt)): `feedAudioSamples` hands the sound to the loaded `RecognizerSession`:
-   - `StreamingSession`: "Instant" (`RecognitionMode.SPEED`), words while they are spoken.
    - `TinyAsrSession`: TinyASR streaming `.tzf` models. Its JNI model, language detector and sessions are serialized on one owner thread; the bundled native runtime is arm64-only.
-   - `PhraseSession`: "About 1 second" (`RecognitionMode.ACCURACY`). `SpeechCutter` finds speech and cuts it at pauses, `OfflinePhraseRecognizer` recognizes each piece.
-   - `VoskSession`: a model the user imported.
 4. **Make lines** ([asr/SpeechLines.kt](app/src/main/java/com/example/asr/SpeechLines.kt)): joins pieces into sentences, drops noise, and sends drafts and finished lines to `utteranceFlow`.
 5. **Translate** ([service/SpeechPipeline.kt](app/src/main/java/com/example/service/SpeechPipeline.kt)): passes them to `LocalTranslatorEngine.translateText` and saves finished translations to the history. ML Kit translates; a finished line goes to VoxNexus first when it is installed (`SentenceTranslator`), and back to ML Kit when that isn't ready in time. With `TranslationPace.SMOOTH`, `SteadyWords` lets drafts through only as far as two translations in a row agree, and VoxNexus goes on from those words, so nothing that was read changes.
 6. **Show** ([overlay/FloatingSubtitleService.kt](app/src/main/java/com/example/overlay/FloatingSubtitleService.kt)): `feedWindow` gives translations to the floating window (`SubtitleOverlay`). The app's own screen shows them too (`LiveFeed`).
@@ -21,7 +18,7 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 |---|---|
 | `service/` | Listening in the background, the process-wide engines (`SharedEngines`), the Quick Settings tile, notifications. |
 | `audio/` | Reading and cleaning sound. |
-| `asr/` | Speech models (list, download, choice, crash guard) and recognition. |
+| `asr/` | TinyASR model selection and import, model downloads, crash guard and recognition. Legacy recognizers remain for existing model data. |
 | `text/` | Which writing system a text is in. |
 | `translate/` | Translation, language detection and language packs. |
 | `overlay/` | The floating window: position, size, settings, and paging of movie-style subtitles. In the Roll-up style it gets longer at the bottom with the text (`WindowGrowth` in `ui/components/`), so the lines being read stay in place. |
@@ -32,9 +29,9 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 
 ## Speech models
 
-- **Add one:** add an `AsrModelConfig` to `ModelCatalog.models` ([asr/ModelCatalog.kt](app/src/main/java/com/example/asr/ModelCatalog.kt)) and its text to `strings.xml` (English and Russian). Sherpa models use `RELEASE_URL`; TinyASR raw `.tzf` models use the TinyASR backend and Mumli release artifacts.
-- **Install:** `ModelInstaller.downloadAndInstall` downloads and verifies the model, unpacks archives or stores TinyASR's raw `.tzf` file into a side folder, tries the model, and only then moves it into place.
-- **Import:** `VoskModelStore` accepts Vosk ZIPs; `TinyAsrModelStore` accepts raw `.tzf` files, validates them in `ModelTrialService`, and stores both the detected translation-language codes and TinyASR's native language tags beside the private model file. The native tags preserve script variants such as `zh-Hans` and `zh-Hant`.
+- **Select:** `ModelCatalog.selectableModels` exposes the built-in TinyASR `.tzf` models in the Models tab. The older entries in `ModelCatalog.models` are retained for migration and compatibility, not model selection.
+- **Install:** `ModelInstaller.downloadAndInstall` downloads and verifies a TinyASR model, stores the raw `.tzf` file, tries it, and only then moves it into place.
+- **Import:** `TinyAsrModelStore` accepts raw `.tzf` files, validates them in `ModelTrialService`, and stores both the detected translation-language codes and TinyASR's native language tags beside the private model file. The native tags preserve script variants such as `zh-Hans` and `zh-Hant`.
 - **Broken model:** the native library ends the whole process when a file is bad, and Kotlin can't catch that. So `ModelTrialService` tries each new or imported model in a process of its own: if that dies, the model isn't installed, `TrialRecords` remembers the file and the user sees why. If an installed model ends the app while it loads or recognizes for the first time, `LoadCrashGuard.removeModelThatCrashed` removes it at the next start. A model that Android closed the app over for memory is kept from automatic loading. A crash later than that isn't caught.
 
 ## The downloadable translator

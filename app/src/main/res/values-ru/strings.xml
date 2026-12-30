@@ -198,7 +198,7 @@
     <string name="size_mb">%1$s МБ</string>
     <string name="delete">Удалить</string>
     <string name="speech_models">Модели речи</string>
-    <string name="speech_models_text">Они превращают речь в текст прямо на телефоне. Одновременно работает одна модель, и для каждого режима задержки запоминается своя.</string>
+    <string name="speech_models_text">TinyASR распознаёт речь на телефоне. Скачайте встроенную модель или импортируйте свою в формате .tzf.</string>
     <string name="group_accuracy">Целые фразы с наименьшим числом ошибок.</string>
     <string name="group_speed">Слова появляются по мере произнесения, но ошибок больше.</string>
     <string name="group_current">%1$s Это ваш текущий режим.</string>
@@ -237,7 +237,7 @@
     <string name="pace_fast">Быстро</string>
     <string name="pace_smooth_text">Целыми предложениями, поэтому уже прочитанные слова почти никогда не меняются. На несколько секунд позже; длинные предложения начинаются раньше.</string>
     <string name="pace_fast_text">Пока человек ещё говорит. Быстрее всего, но слова могут меняться, пока предложение не закончено.</string>
-    <string name="preferred_latency">Задержка субтитров</string>
+    <string name="preferred_latency">Распознавание речи</string>
     <string name="latency_instant_text">Слова появляются по мере произнесения. Быстрее всего, но ошибок распознавания больше.</string>
     <string name="latency_second_text">Текст появляется целыми фразами, обычно через несколько секунд, и с меньшим числом ошибок.</string>
     <string name="latency_vosk_text">Используется ваша модель Vosk. При выборе любого из этих режимов включится встроенная модель.</string>

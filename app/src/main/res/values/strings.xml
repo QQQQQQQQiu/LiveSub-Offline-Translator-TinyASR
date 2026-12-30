@@ -198,7 +198,7 @@
     <string name="size_mb">%1$s MB</string>
     <string name="delete">Delete</string>
     <string name="speech_models">Speech models</string>
-    <string name="speech_models_text">They turn speech into text on your phone. One is used at a time, and each latency remembers its own.</string>
+    <string name="speech_models_text">TinyASR runs on your phone. Download a built-in model or import your own .tzf model.</string>
     <string name="group_accuracy">Whole sentences with the fewest mistakes.</string>
     <string name="group_speed">Words appear while they are spoken, with more mistakes.</string>
     <string name="group_current">%1$s Your current latency.</string>
@@ -237,7 +237,7 @@
     <string name="pace_fast">Fast</string>
     <string name="pace_smooth_text">Whole sentences, so the words you have read hardly ever change. A few seconds later; long sentences start sooner.</string>
     <string name="pace_fast_text">While people are still speaking. Quickest, but words can change until the sentence is finished.</string>
-    <string name="preferred_latency">Preferred latency</string>
+    <string name="preferred_latency">Speech recognition</string>
     <string name="latency_instant_text">Words appear while they are spoken. Quickest, but mishears more.</string>
     <string name="latency_second_text">Text appears sentence by sentence, usually within a few seconds, with fewer mistakes.</string>
     <string name="latency_vosk_text">Your imported Vosk model is in use. Choosing one of these switches back to a built-in model.</string>

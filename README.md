@@ -51,8 +51,8 @@ Most live-translation apps send your audio to a cloud service, only listen to th
 - **Subtitles over other apps.** A floating box on top of YouTube, games, podcasts and more.
 - **Hears your phone's own audio**, not just the microphone.
 - **Fully on the phone.** No account, no API key, no audio uploaded.
-- **Fast or accurate, your choice.** Instant shows words while people speak; About 1 second waits for each phrase and gets far more right, with punctuation.
-- **Works on any Android 10+ phone**, not only Pixels.
+- **Live, on-device recognition.** TinyASR streams recognized words as people speak.
+- **Works on Android 10+ 64-bit ARM phones**, not only Pixels.
 - **Free and open source** under the MIT license.
 
 If LiveSub is useful to you, please give it a ⭐ — it helps others find it.
@@ -67,13 +67,13 @@ Test builds are signed with a debug key, so Android may warn that the developer 
 
 ## How to use
 
-1. **Pick languages.** On the **Translate** tab, choose the language that is **spoken** (or Auto-Detect) and the language you want to read. Only languages a speech model can really hear are offered as spoken languages.
-2. **Follow the big button.** While something is missing, it offers the next step: getting a speech model that understands your language, then the translation pack (about 30 MB each; English is built in). You can also choose a model yourself in the **Models** tab; it lists the ones for your language first. If another model hears the language you picked clearly better, LiveSub says so under the speech model, and the **Models** tab marks the best one for it. For Japanese, Chinese or Korean, **SenseVoice** is the most accurate.
+1. **Pick languages.** On the **Translate** tab, choose a language supported by your TinyASR model (or Auto-Detect) and the language you want to read.
+2. **Follow the big button.** While something is missing, it offers the next step: getting a TinyASR model for the language you want to hear, then the translation pack (about 30 MB each; English is built in). Choose a built-in TinyASR model or import your own `.tzf` file in the **Models** tab.
 3. **Choose what to listen to:** **Phone audio** (videos, games, other apps) or **Microphone**.
 4. **Start.** Press **Start subtitles** and allow audio capture when Android asks. The floating subtitles open by themselves (you can turn that off in Settings).
 5. **Use the floating subtitles.** Drag the top bar to move them, drag the corner to resize, and double-tap to hide the controls. The sliders icon sets text size, lines (up to 8), how far back you can scroll, style and theme.
 
-**Preferred latency** (Settings): **Instant** uses a streaming model, so words appear while spoken. **About 1 second** uses a whole-phrase model: text appears sentence by sentence, usually within a few seconds, with punctuation and far fewer mistakes. Each latency keeps its own model.
+**Speech recognition** (Settings): TinyASR is a streaming recognizer, so words appear while spoken. It is available on 64-bit ARM devices.
 
 **Background noise removal** (Settings): cleans crowd, street and other background sound out of the audio before speech is recognized. **Normal** is the default; try **Strong** for loud backgrounds, or **Off** to compare. The first Start downloads its small model (0.5 MB).
 
@@ -82,14 +82,10 @@ Some apps don't let other apps hear them (Netflix and other protected video, for
 ## Features
 
 - **Captures app audio or the microphone.** Internal capture uses Android's audio playback capture (Android 10+).
-- **On-device speech recognition** from Sherpa-ONNX and TinyASR:
-  - **Instant:** streaming models; words appear while they are spoken.
-  - **About 1 second:** speech is cut into pieces at sentence breaks (judged from the speaker's own rhythm) or, in long non-stop speech, at a gap between words; how long a piece may get depends on how fast the model runs on your phone. A stronger model (SenseVoice, Moonshine, Parakeet, GigaAM, Omnilingual or Whisper) recognizes each piece in the background, with punctuation. A translated draft shows right away; the whole sentence replaces it when complete. Music and laughter are ignored, and the model can be locked to the spoken language.
-  - **TinyASR:** choose an English/Russian/Ukrainian or Arabic streaming model in **Models**. The multilingual model detects which of its three languages is spoken. TinyASR is available on 64-bit ARM devices.
-- **Bring your own Vosk model:** import a Vosk ZIP from the phone for a language the built-in list lacks (see [Speech models](#speech-models)).
+- **On-device TinyASR speech recognition:** choose a built-in English/Russian/Ukrainian or Arabic streaming model in **Models**. The multilingual model detects which of its three languages is spoken. TinyASR is available on 64-bit ARM devices.
 - **Bring your own TinyASR model:** import a `.tzf` model file from the Models tab. LiveSub validates it in an isolated process and exposes its supported languages; models with Simplified and Traditional Chinese can be switched between them.
 - **Whole-sentence translation:** pieces split by short pauses are joined before translating, so meaning isn't cut in half.
-- **On-device translation** with Google ML Kit into 59 languages, with automatic detection of the spoken language. Add **VoxNexus** from the Models tab for better finished sentences in 30 of them. Speech is understood in 56 of them (see [Languages](#languages)).
+- **On-device translation** with Google ML Kit into 59 languages, with automatic detection of the spoken language. Add **VoxNexus** from the Models tab for better finished sentences in 30 of them. TinyASR supports English, Russian, Ukrainian and Arabic with the built-in models; imported models may add other supported languages.
 - **Tells you what it heard:** with Auto-Detect, once a few lines in a row are in the same language, LiveSub names it and offers to pick it. It never switches by itself, and it still shows the last heard language after Stop.
 - **Remembers your languages:** the spoken and subtitle languages you pick stay set the next time you open the app.
 - **Floating subtitles** over any app, in three styles:
@@ -142,61 +138,29 @@ If something doesn't work, feel free to [drop an issue](https://github.com/R-Dil
 
 ## Speech models
 
-Sherpa-ONNX models come from its [official model release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models); TinyASR models come from [Mumli v1.3](https://github.com/yshalsager/mumli/releases/tag/v1.3). They are downloaded inside the app. Sizes are download sizes.
-
-**Instant** (streaming, words appear while spoken)
+TinyASR models come from [Mumli v1.3](https://github.com/yshalsager/mumli/releases/tag/v1.3) and are downloaded inside the app. Sizes are download sizes.
 
 | Model | Languages | Download | Notes |
 |---|---|---|---|
-| Multilingual | Japanese, Chinese, English, Russian, Arabic, Thai, Vietnamese, Indonesian | 247 MB | Switches language automatically |
-| Kroko English, French, German | One language each | 55 MB each | Punctuation and capitals |
-| Kroko Spanish | Spanish | 119 MB | Punctuation and capitals |
-| X-ASR Chinese | Chinese with English | 128 MB | Punctuation |
-| Vosk Russian | Russian | 86 MB | |
-| Vosk Bengali | Bengali | 83 MB | |
 | TinyASR | English, Russian, Ukrainian | 37 MB | Auto-detects among the three; 64-bit ARM |
 | TinyASR | Arabic | 46 MB | 64-bit ARM |
-
-**About 1 second** (whole phrases, most accurate)
-
-| Model | Languages | Download | Notes |
-|---|---|---|---|
-| SenseVoice | Japanese, Chinese, English, Korean, Cantonese | 155 MB | Best for anime and dramas; ignores music and laughter |
-| Moonshine | English, Spanish, Arabic, Vietnamese, Ukrainian, Korean (one model each) | 47–114 MB | Small and fast |
-| Parakeet v3 | 24 European languages | 465 MB | NVIDIA, punctuation and capitals |
-| GigaAM v3 | Russian | 162 MB | |
-| Omnilingual | 53 languages, from Hindi, Tamil and Telugu to Persian, Hebrew and Swahili | 279 MB | Meta; no punctuation, numbers as words |
-| Whisper Base | 12 languages | 198 MB | Punctuation |
-| Whisper Small | 17 languages | 610 MB | More accurate than Base, but too slow for live speech on many phones |
 
 **A better translator: VoxNexus** (384 MB). It is a translation model, not a speech model: find it in the Models tab under **Translation**. It does the finished sentences between any two of its 30 languages: Arabic, Bengali, Chinese, Czech, Dutch, English, French, German, Gujarati, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Marathi, Persian, Polish, Portuguese, Russian, Spanish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese. Google's packs still translate the words shown while someone is speaking, all other languages, and any line VoxNexus can't finish in time. It needs about 700 MB of free memory while you listen, so on a phone with little memory LiveSub stays with Google's packs and tells you.
 
 ### Languages
 
-A model's own language list says what it was trained on, not what it gets right. So each model was tried on 15 real recordings per language, cut into short pieces the way the app does, and only languages with at most about a quarter of the letters wrong are offered.
+The built-in TinyASR models recognize English, Russian, Ukrainian and Arabic. Imported `.tzf` models can add the languages supported by those model files.
 
-- **Spoken:** 56 languages. The most accurate are the ones with a model of their own above and the large European ones. Small languages that only Omnilingual hears come out rougher.
 - **Subtitles:** all 59 languages Google ML Kit can translate.
-- **Subtitles only:** Irish and Urdu (every model gets too much wrong) and Haitian Creole (no recordings to test with).
 
-About-1-second models also download the Silero speech detector (under 1 MB). TinyASR downloads its own Silero VAD file.
-
-**Your own Vosk model.** Any [Vosk model](https://alphacephei.com/vosk/models) can be imported from a ZIP on the phone: **Models → Vosk models → Import Vosk ZIP model**. Download the ZIP in a browser first; the import itself stays on the phone. This covers languages the list above doesn't, and is another choice for the ones it does. Pick a small model; the big ones are built for servers and need gigabytes of memory. A Vosk model only hears its own language (LiveSub reads it from the file name and selects it), and it ignores the latency setting. The Vosk engine adds about 11 MB to the app. If an imported model crashes the app while loading, LiveSub switches it off on the next start and keeps its files, so you can delete it or try it again. Vosk models carry their own licenses (most are Apache-2.0), listed on the Vosk page.
+TinyASR downloads its Silero VAD file when needed.
 
 **Your own TinyASR model.** Import a raw `.tzf` model file from **Models → Your own TinyASR model**. LiveSub checks the file in its isolated model-trial process, keeps only languages it can translate, and then lets you select or delete the model. Models containing both Simplified and Traditional Chinese let you choose the writing system. TinyASR is available on 64-bit ARM devices. The required Silero VAD file is downloaded if needed; the imported model itself is not sent anywhere.
 
 | License | Models |
 |---|---|
-| Apache-2.0 | Multilingual, X-ASR Chinese, Vosk Russian, Vosk Bengali, Omnilingual |
-| CC-BY-SA (Kroko community) | Kroko English, Spanish, French, German |
-| FunASR model license | SenseVoice |
-| Moonshine Community License | Moonshine. The Japanese, Chinese, Spanish, Arabic, Vietnamese, Ukrainian and Korean models are for non-commercial use only |
-| CC-BY-4.0 | Parakeet v3 |
-| MIT | GigaAM v3, Whisper, Silero speech detector, GTCRN noise remover |
 | GPL-3.0-or-later | TinyASR engine and model packs |
 | [VoxNexus MT Community License 1.0](https://huggingface.co/voxnexusai/VoxNexus-MT-0.6B/blob/main/LICENSE) and [Gemma Terms](https://ai.google.dev/gemma/terms) | VoxNexus. Free for personal and other non-commercial use; businesses must register with VoxNexus first, and above USD 1,000,000 a year need its paid license |
-
-Big models such as Parakeet v3 and Whisper Small can take a few minutes to unpack after downloading; the Models screen shows the progress.
 
 Translation packs are Google ML Kit models, about 30 MB each. They download from Google's servers, so a network that blocks Google stops them; after 4 minutes without finishing, the app stops trying and says so.
 
@@ -205,10 +169,8 @@ Translation packs are Google ML Kit models, about 30 MB each. They download from
 ```mermaid
 flowchart LR
     A[App audio or mic] --> B[16 kHz resampling,<br/>noise removal, clean-up]
-    B --> C1[Instant:<br/>streaming recognizer]
-    B --> C2[About 1 second:<br/>speech detector +<br/>whole-phrase model]
-    C1 --> S[Whole sentences]
-    C2 --> S
+    B --> C[TinyASR streaming recognizer]
+    C --> S[Whole sentences]
     S --> D[Ordered translation queue<br/>ML Kit, VoxNexus]
     D --> E[Floating subtitles]
     D --> F[Live feed and history]
@@ -216,7 +178,7 @@ flowchart LR
 
 - **Capture** (`service/AudioCaptureService.kt`): a foreground service reads audio, converts it to 16 kHz mono with an anti-aliasing resampler, removes background noise first (`audio/NoiseReducer.kt`), then applies the optional filter, boost and gate. It also forwards recognized speech to the translator and saves finished lines to history.
 - **Recognition** (`asr/`):
-  - `SpeechRecognizerEngine.kt` runs the chosen model and emits draft and finished sentences in order. Instant models use the streaming recognizer; About-1-second models use `OfflinePhraseRecognizer.kt` (Silero speech detector plus a whole-phrase model).
+  - `SpeechRecognizerEngine.kt` runs the selected TinyASR model and emits draft and finished sentences in order.
   - `SentenceAssembler.kt` joins pieces into sentences (a piece in another alphabet starts a new one), and `NoiseTextFilter.kt` drops text that is really music or noise.
   - `ModelManager.kt` downloads, installs (only when complete) and selects models; each model lives in its own folder.
 - **Translation** (`translate/`): one ordered queue with a time limit, the heard language (checked against the text's alphabet) or ML Kit language detection for Auto-Detect, and clear messages when a language pack is missing. `SentenceTranslator.kt` gives finished sentences to VoxNexus when it is installed, and hands a line back to ML Kit when it takes too long.
@@ -280,7 +242,7 @@ Thanks to [zibul444](https://github.com/zibul444) for the Russian translation, t
 
 ## License
 
-The combined application is released under the [GNU GPL-3.0-or-later](LICENSE). Existing LiveSub source files retain the [MIT License](LICENSE-MIT); TinyASR and its model packs are GPL-3.0-or-later. Other speech models and translation packs keep their own licenses (see [Speech models](#speech-models)).
+The combined application is released under the [GNU GPL-3.0-or-later](LICENSE). Existing LiveSub source files retain the [MIT License](LICENSE-MIT); TinyASR and its model packs are GPL-3.0-or-later. Translation packs keep their own licenses.
 
 LiveSub uses these open-source libraries:
 - [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) with ONNX Runtime (MIT).

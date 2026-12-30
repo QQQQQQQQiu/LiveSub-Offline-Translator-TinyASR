@@ -5,17 +5,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * Which latency is used, and which model each latency uses. Remembered across restarts. The
- * speech engine loads exactly the selected model; it never falls back to another installed one.
- */
+/** The selected speech model and its persisted recognition mode. */
 class ModelChoice(private val prefs: SharedPreferences) {
     private val lock = Any()
 
-    private val _mode = MutableStateFlow(
-        prefs.getString(KEY_MODE, null)?.let { saved -> RecognitionMode.entries.firstOrNull { it.name == saved } }
-            ?: RecognitionMode.SPEED
-    )
+    private val _mode = MutableStateFlow(RecognitionMode.SPEED)
     val mode: StateFlow<RecognitionMode> = _mode.asStateFlow()
 
     private val _selectedModel = MutableStateFlow(chosenFor(_mode.value))
@@ -28,6 +22,10 @@ class ModelChoice(private val prefs: SharedPreferences) {
     // Whether VoxNexus translates finished sentences once it is installed
     private val _usesTranslator = MutableStateFlow(prefs.getBoolean(KEY_USES_TRANSLATOR, true))
     val usesTranslator: StateFlow<Boolean> = _usesTranslator.asStateFlow()
+
+    init {
+        prefs.edit().putString(KEY_MODE, RecognitionMode.SPEED.name).apply()
+    }
 
     fun setUsesTranslator(uses: Boolean) {
         _usesTranslator.value = uses
@@ -63,7 +61,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
         synchronized(lock) {
             val mode = _mode.value
             if (savedFor(mode) != null) return
-            val installed = ModelCatalog.availableModels.filter { it.mode == mode && it.id in ready }
+            val installed = ModelCatalog.selectableModels.filter { it.mode == mode && it.id in ready }
             val pick = installed.firstOrNull { it.id == defaultIdFor(mode) } ?: installed.firstOrNull() ?: return
             remember(pick)
             _selectedModel.value = pick
@@ -95,7 +93,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
     fun onDeleted(model: AsrModelConfig, ready: Set<String>) {
         synchronized(lock) {
             if (chosenFor(model.mode).id != model.id) return
-            val fallback = ModelCatalog.availableModels.firstOrNull { it.mode == model.mode && it.id in ready } ?: return
+            val fallback = ModelCatalog.selectableModels.firstOrNull { it.mode == model.mode && it.id in ready } ?: return
             remember(fallback)
             if (_mode.value == model.mode) _selectedModel.value = fallback
         }
@@ -116,7 +114,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
 
     private fun savedFor(mode: RecognitionMode): AsrModelConfig? {
         val saved = prefs.getString(keyFor(mode), null)
-        return ModelCatalog.availableModels.firstOrNull { it.id == saved && it.mode == mode }
+        return ModelCatalog.selectableModels.firstOrNull { it.id == saved && it.mode == mode }
     }
 
     private fun keyFor(mode: RecognitionMode) = if (mode == RecognitionMode.SPEED) KEY_SELECTED_MODEL_ID else KEY_SELECTED_ACCURATE_MODEL_ID
@@ -125,7 +123,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
 
     companion object {
         // Default selection on a fresh install
-        const val DEFAULT_MODEL_ID = "zipformer_multilingual_universal"
+        const val DEFAULT_MODEL_ID = "tinyasr_en_ru_uk"
         const val DEFAULT_ACCURATE_MODEL_ID = "sensevoice"
         private const val KEY_SELECTED_MODEL_ID = "selected_model_id"
         private const val KEY_SELECTED_ACCURATE_MODEL_ID = "selected_accurate_model_id"

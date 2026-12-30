@@ -21,7 +21,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     // Installed speech models are tried again when this changes (see TrialRecords)
-    buildConfigField("String", "SPEECH_LIBRARIES", "\"sherpa ${libs.versions.sherpaOnnx.get()}, vosk ${libs.versions.vosk.get()}, tinyasr mumli-v1.3\"")
+    buildConfigField("String", "SPEECH_LIBRARIES", "\"tinyasr mumli-v1.3\"")
 
     if (!splitApk) {
       ndk {

@@ -36,13 +36,11 @@ fun ModelManagementScreen(
     viewModel: AudioTranslatorViewModel,
     modifier: Modifier = Modifier
 ) {
-    val mode by viewModel.recognitionMode.collectAsStateWithLifecycle()
     val availableStorageMb by viewModel.availableStorageMb.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<DeleteRequest?>(null) }
     pendingDelete?.let { ConfirmDialog(it.title, it.message, uiText(R.string.delete), it.onConfirm, onDismiss = { pendingDelete = null }) }
 
-    // Both kinds are listed, the one in use first; using a model of the other kind also switches the latency
-    val groups = listOf(RecognitionMode.ACCURACY, RecognitionMode.SPEED).sortedBy { it != mode }.map { key(it) { speechModelGroup(viewModel, it) } }
+    val groups = listOf(key(RecognitionMode.SPEED) { speechModelGroup(viewModel, RecognitionMode.SPEED) })
     val packs = languagePackList(viewModel)
     LazyColumn(
         modifier = modifier
@@ -56,7 +54,6 @@ fun ModelManagementScreen(
             StorageSummary(freeMb = availableStorageMb)
         }
         groups.forEach { speechModels(viewModel, it, onDelete = { request -> pendingDelete = request }) }
-        item { VoskModelsCard(viewModel, onDelete = { pendingDelete = it }) }
         item { TinyAsrModelsCard(viewModel, onDelete = { pendingDelete = it }) }
         item { SectionHeader(uiText(R.string.translation), uiText(R.string.translation_text)) }
         item(key = "translator_model") { TranslatorModelCard(viewModel, onDelete = { pendingDelete = it }) }

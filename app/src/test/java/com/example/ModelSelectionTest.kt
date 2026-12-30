@@ -3,6 +3,7 @@ package com.example
 import com.example.asr.ModelStorage
 import com.example.asr.ModelChoice
 import android.content.Context
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.example.asr.ModelCatalog
 import com.example.asr.ModelManager
@@ -59,17 +60,29 @@ class ModelSelectionTest {
     }
 
     @Test
-    fun sherpaStreamingCatalogueHasOneModelPerLanguageAndOneMultilingual() {
-        val manager = ModelManager(context)
-        // Sherpa instant (streaming) models: one per language plus one multilingual
-        val streaming = ModelCatalog.modelsFor(com.example.asr.RecognitionMode.SPEED)
-        val sherpa = streaming.filter { it.backend == com.example.asr.AsrBackend.SHERPA_ONNX }
-        val single = sherpa.filter { !it.isMultilingual }
-        assertEquals(1, sherpa.count { it.isMultilingual })
-        assertEquals(single.size, single.map { it.languageCode }.toSet().size)
-        assertTrue(ModelCatalog.models.all { it.downloadUrl.startsWith("https://") })
+    fun onlyTinyAsrModelsAreAvailableToSelect() {
+        val expected = if (Build.SUPPORTED_ABIS.contains("arm64-v8a")) {
+            setOf("tinyasr_en_ru_uk", "tinyasr_ar")
+        } else {
+            emptySet()
+        }
+        assertEquals(expected, ModelCatalog.selectableModels.map { it.id }.toSet())
         assertTrue(ModelCatalog.models.filter { it.backend == com.example.asr.AsrBackend.TINY_ASR }
             .all { it.downloadUrl.startsWith(ModelCatalog.TINY_ASR_RELEASE_URL) && it.tokensFilename == it.encoderFilename })
+    }
+
+    @Test
+    fun oldNonTinyAsrSelectionMigratesToTinyAsrAndStreamingMode() {
+        context.getSharedPreferences("asr_model_prefs", Context.MODE_PRIVATE).edit()
+            .putString("recognition_mode", RecognitionMode.ACCURACY.name)
+            .putString("selected_model_id", "zipformer_multilingual_universal")
+            .commit()
+
+        val manager = ModelManager(context)
+
+        assertEquals(RecognitionMode.SPEED, manager.choice.mode.value)
+        assertEquals(ModelChoice.DEFAULT_MODEL_ID, manager.choice.selectedModel.value.id)
+        assertEquals(RecognitionMode.SPEED.name, context.getSharedPreferences("asr_model_prefs", Context.MODE_PRIVATE).getString("recognition_mode", null))
     }
 
     @Test

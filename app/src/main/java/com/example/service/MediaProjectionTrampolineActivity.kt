@@ -73,7 +73,7 @@ class MediaProjectionTrampolineActivity : ComponentActivity() {
         }
         // Same check as Start in the app: without a model it would only fail after the prompt.
         // Not in the background: a recreated activity doesn't ask again, so nothing would close it.
-        if (SharedEngines.voskModels(this).selected() == null && !SharedEngines.models(this).isSelectedModelReady()) {
+        if (SharedEngines.tinyAsrModels(this).selected() == null && !SharedEngines.models(this).isSelectedModelReady()) {
             openAppInstead(uiText(R.string.toast_need_model))
             return
         }

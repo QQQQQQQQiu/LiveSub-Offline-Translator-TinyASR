@@ -56,7 +56,7 @@ fun speechModelGroup(viewModel: AudioTranslatorViewModel, mode: RecognitionMode)
     val heardCode by viewModel.heardLanguage.collectAsStateWithLifecycle()
     var showsOthers by rememberSaveable(mode) { mutableStateOf(false) }
 
-    val offered = ModelCatalog.modelsFor(mode).filter { !it.isRetired || it.id in installed }
+    val offered = ModelCatalog.selectableModels.filter { it.mode == mode && (!it.isRetired || it.id in installed) }
     val onPhone = installed + partialDownloads.keys + setOfNotNull(selected.id, activeDownloadId, lastDownloadId)
     val inUse = offered.firstOrNull { it.id == chosenIds[mode] && it.id in installed }
     // With Auto-Detect, the language it last heard

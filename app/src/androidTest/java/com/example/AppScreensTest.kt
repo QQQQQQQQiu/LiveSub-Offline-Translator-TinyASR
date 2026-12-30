@@ -1,7 +1,7 @@
 package com.example
 
+import android.os.Build
 import com.example.service.SharedEngines
-import com.example.asr.ModelCatalog
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.asr.RecognitionMode
 import com.example.data.AppDatabase
 import com.example.data.SettingsRepository
 import com.example.data.TranscriptEntity
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -42,7 +42,6 @@ class AppScreensTest {
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val translator get() = SharedEngines.translator(context)
-    private val models get() = SharedEngines.models(context)
     private val history get() = AppDatabase.getInstance(context).transcriptDao()
     private val settings get() = SettingsRepository(context)
 
@@ -69,8 +68,13 @@ class AppScreensTest {
         compose.waitForIdle()
     }
 
+    private fun assumeTinyAsrSupported() {
+        assumeTrue("TinyASR selection requires an arm64 device", Build.SUPPORTED_ABIS.contains("arm64-v8a"))
+    }
+
     @Test
     fun onlyLanguagesThatCanBeHeardAreOfferedAsSpoken() {
+        assumeTinyAsrSupported()
         compose.onNodeWithTag("source_language_button").performClick()
         compose.onNodeWithTag("language_search").performTextInput("Urdu")
         compose.onNodeWithTag("language_ur").assertDoesNotExist()
@@ -78,8 +82,9 @@ class AppScreensTest {
         pressBack() // the keyboard
         pressBack()
         // As a subtitle language it works, but then the two can't be swapped
-        pick("source_language_button", "Hindi", "hi")
-        waitFor("Hindi is chosen") { textOf("source_language_button").contains("Hindi") }
+        pick("source_language_button", "English", "en")
+        waitFor("English is chosen") { textOf("source_language_button").contains("English") }
+        pick("target_language_button", "Russian", "ru")
         compose.onNodeWithTag("swap_languages_button").assertIsEnabled()
         pick("target_language_button", "Urdu", "ur")
         waitFor("Urdu is chosen") { textOf("target_language_button").contains("Urdu") }
@@ -88,21 +93,21 @@ class AppScreensTest {
 
     @Test
     fun swappingExchangesTheLanguages() {
-        pick("source_language_button", "Japan", "ja")
-        waitFor("Japanese is chosen") { textOf("source_language_button").contains("Japanese") }
+        assumeTinyAsrSupported()
+        pick("source_language_button", "Russian", "ru")
+        waitFor("Russian is chosen") { textOf("source_language_button").contains("Russian") }
         compose.onNodeWithTag("swap_languages_button").performClick()
         waitFor("the languages are swapped") { textOf("source_language_button").contains("English") }
-        assertTrue(textOf("target_language_button").contains("Japanese"))
+        assertTrue(textOf("target_language_button").contains("Russian"))
     }
 
     @Test
     fun theMainButtonOffersWhatIsMissing() {
-        // Swahili is heard by one model only, which a fresh emulator doesn't have
-        val isInstalled = "omnilingual" in models.readyModelIds.value
-        pick("source_language_button", "Swahili", "sw")
+        assumeTinyAsrSupported()
+        pick("source_language_button", "Russian", "ru")
         waitFor("the button offers the next step") { compose.onNodeWithTag("setup_button").isShown() }
         val button = textOf("setup_button")
-        assertTrue(button, if (isInstalled) button.contains("Omnilingual") || button.contains("pack") else button.contains("Get Omnilingual"))
+        assertTrue(button, button.contains("TinyASR") || button.contains("model"))
         compose.onNodeWithTag("setup_notice").assertIsDisplayed()
         compose.onNodeWithTag("start_capture_button").assertDoesNotExist()
     }
@@ -152,51 +157,36 @@ class AppScreensTest {
     }
 
     @Test
-    fun aBetterModelIsOfferedForTheChosenLanguage() {
-        val before = models.choice.selectedModel.value
-        try {
-            models.choice.selectModel(ModelCatalog.models.first { it.id == "omnilingual" })
-            pick("source_language_button", "German", "de")
-            waitFor("Parakeet is offered") { compose.onNodeWithTag("better_model_line").isShown() }
-            compose.onNodeWithText("Parakeet v3 (European) hears German better.").assertIsDisplayed()
-            compose.onNodeWithTag("better_model_button").assertIsEnabled()
-            // Only Omnilingual hears Tamil
-            pick("source_language_button", "Tamil", "ta")
-            waitFor("nothing better is offered") { !compose.onNodeWithTag("better_model_line").isShown() }
-        } finally {
-            models.choice.selectModel(before)
-        }
+    fun onlyTinyAsrRecognitionModelsAreShown() {
+        compose.onNodeWithTag("tab_manage_models").performClick()
+        compose.onNodeWithTag("tinyasr_models_card").assertIsDisplayed()
+        compose.onNodeWithTag("vosk_models_card").assertDoesNotExist()
+        compose.onNodeWithTag("asr_card_sensevoice").assertDoesNotExist()
+        compose.onNodeWithTag("asr_card_omnilingual").assertDoesNotExist()
+        compose.onNodeWithTag("other_models_accuracy").assertDoesNotExist()
     }
 
     @Test
     fun theHeardLanguageCanBePickedAndHasABestModel() {
-        repeat(3) { translator.translateText("Guten Morgen, wie geht es dir heute? Das Wetter ist wirklich schön.", isFinal = true, utteranceId = 9_000L + it) }
-        waitFor("German is offered") { compose.onNodeWithTag("heard_language_line").isShown() }
-        compose.onNodeWithText("Last heard: German.").assertIsDisplayed()
+        assumeTinyAsrSupported()
+        repeat(3) { translator.translateText("Доброе утро, как дела? Сегодня хорошая погода.", isFinal = true, utteranceId = 9_000L + it) }
+        waitFor("Russian is offered") { compose.onNodeWithTag("heard_language_line").isShown() }
+        compose.onNodeWithText("Last heard: Russian.").assertIsDisplayed()
         compose.onNodeWithTag("tab_manage_models").performClick()
         val list = compose.onNodeWithTag("model_management_screen")
-        list.performScrollToNode(hasTestTag("best_for_parakeet_v3"))
+        list.performScrollToNode(hasTestTag("best_for_tinyasr_en_ru_uk"))
         compose.onNodeWithTag("tab_translate").performClick()
         compose.onNodeWithTag("heard_language_button").performClick()
-        waitFor("German is chosen") { textOf("source_language_button").contains("German") }
+        waitFor("Russian is chosen") { textOf("source_language_button").contains("Russian") }
         compose.onNodeWithTag("heard_language_line").assertDoesNotExist()
     }
 
     @Test
     fun modelsForTheChosenLanguageComeFirst() {
-        pick("source_language_button", "Korean", "ko")
         compose.onNodeWithTag("tab_manage_models").performClick()
         val list = compose.onNodeWithTag("model_management_screen")
-        list.performScrollToNode(hasTestTag("asr_card_sensevoice"))
-        compose.onNodeWithTag("asr_card_gigaam_ru").assertDoesNotExist()
-        list.performScrollToNode(hasTestTag("other_models_accuracy"))
-        compose.onNodeWithTag("other_models_accuracy").performClick()
-        list.performScrollToNode(hasTestTag("asr_card_gigaam_ru"))
-        compose.onNodeWithTag("details_asr_gigaam_ru").performClick()
-        compose.onNodeWithText("License: MIT", substring = true).assertExists()
-        // Models that don't work well enough are not offered at all
-        assertTrue(ModelCatalog.modelsFor(RecognitionMode.SPEED).any { it.id == "zipformer_ko" && it.isRetired })
-        compose.onNodeWithTag("asr_card_zipformer_ko").assertDoesNotExist()
+        compose.onNodeWithTag("asr_card_sensevoice").assertDoesNotExist()
+        compose.onNodeWithTag("other_models_accuracy").assertDoesNotExist()
         // English comes with the translator and can't be deleted
         list.performScrollToNode(hasTestTag("lang_pack_en"))
         compose.onNodeWithText("Built in").assertExists()
@@ -212,14 +202,12 @@ class AppScreensTest {
     }
 
     @Test
-    fun withAutoDetectOneLanguageModelsAreBehindAButton() {
+    fun onlyTinyAsrModelsAreOfferedInTheModelList() {
         compose.onNodeWithTag("tab_manage_models").performClick()
-        val list = compose.onNodeWithTag("model_management_screen")
-        list.performScrollToNode(hasTestTag("asr_card_omnilingual"))
-        list.performScrollToNode(hasTestTag("other_models_accuracy"))
+        compose.onNodeWithTag("asr_card_omnilingual").assertDoesNotExist()
         compose.onNodeWithTag("asr_card_moonshine_ar").assertDoesNotExist()
-        compose.onNodeWithTag("other_models_accuracy").performClick()
-        list.performScrollToNode(hasTestTag("asr_card_moonshine_ar"))
+        compose.onNodeWithTag("vosk_models_card").assertDoesNotExist()
+        compose.onNodeWithTag("tinyasr_models_card").assertIsDisplayed()
     }
 
     @Test

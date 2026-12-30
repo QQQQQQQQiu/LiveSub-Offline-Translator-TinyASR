@@ -88,8 +88,6 @@ private fun LanguageChoice(viewModel: AudioTranslatorViewModel) {
     val detectedCode by viewModel.lastDetectedLanguage.collectAsStateWithLifecycle()
     val isCapturing by viewModel.isCapturing.collectAsStateWithLifecycle()
     val model by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
-    val modelName by viewModel.selectedSpeechModelName.collectAsStateWithLifecycle()
-    val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
     val latency by viewModel.recognitionMode.collectAsStateWithLifecycle()
     val installed by viewModel.readyModelIds.collectAsStateWithLifecycle()
     LanguagePair(
@@ -99,7 +97,7 @@ private fun LanguageChoice(viewModel: AudioTranslatorViewModel) {
         subtitleLanguages = viewModel.subtitleLanguages,
         detectedCode = detectedCode.takeIf { isCapturing },
         spokenNote = { language ->
-            spokenLanguageNote(language, model, modelName.takeIf { voskId != null }, viewModel.suggestibleModels, installed, latency)
+            spokenLanguageNote(language, model, viewModel.suggestibleModels, installed, latency)
         },
         onSourceSelected = { viewModel.setSourceLanguage(it) },
         onTargetSelected = { viewModel.setTargetLanguage(it) },
@@ -109,13 +107,11 @@ private fun LanguageChoice(viewModel: AudioTranslatorViewModel) {
 
 /** Which model a spoken language needs, or which would hear it better; null if the current one is right. */
 private fun spokenLanguageNote(
-    language: SupportedLanguage, model: AsrModelConfig, voskName: String?,
+    language: SupportedLanguage, model: AsrModelConfig,
     suggestible: List<AsrModelConfig>, installed: Set<String>, latency: RecognitionMode
 ): String? {
     if (language.isAutoDetect) return null
-    val voskLanguage = voskName?.let(::voskLanguageOf)
-    if (voskName != null && (voskLanguage == null || voskLanguage.code == language.code)) return null
-    if (voskName == null && model.understands(language.code)) {
+    if (model.understands(language.code)) {
         return betterModelFor(language.code, model, suggestible, installed)?.let { uiText(R.string.language_better_model, it.name) }
     }
     return suggestModelFor(language.code, suggestible, installed, latency)?.let {
@@ -131,8 +127,7 @@ private fun HeardLanguageOffer(viewModel: AudioTranslatorViewModel) {
     val heardCode by viewModel.heardLanguage.collectAsStateWithLifecycle()
     val detectedCode by viewModel.lastDetectedLanguage.collectAsStateWithLifecycle()
     val isCapturing by viewModel.isCapturing.collectAsStateWithLifecycle()
-    val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
-    if (!source.isAutoDetect || voskId != null || (isCapturing && detectedCode != heardCode)) return
+    if (!source.isAutoDetect || (isCapturing && detectedCode != heardCode)) return
     val heard = spokenLanguages.firstOrNull { it.code == heardCode } ?: return
     OfferLine(
         text = uiText(if (isCapturing) R.string.hearing_language else R.string.last_heard_language, heard.uiName),
@@ -147,30 +142,24 @@ private fun ModelChoice(viewModel: AudioTranslatorViewModel, onOpenModels: () ->
     val isCapturing by viewModel.isCapturing.collectAsStateWithLifecycle()
     val model by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
     val modelName by viewModel.selectedSpeechModelName.collectAsStateWithLifecycle()
-    val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
     val tinyAsrId by viewModel.tinyAsrModelStore.selectedId.collectAsStateWithLifecycle()
     val latency by viewModel.recognitionMode.collectAsStateWithLifecycle()
     val installed by viewModel.readyModelIds.collectAsStateWithLifecycle()
     val languageWaits by viewModel.languageWaitsForStart.collectAsStateWithLifecycle()
     SpeechModelLine(
         modelName = modelName,
-        latency = if (voskId != null) "Vosk" else latencyLabel(latency),
-        isInstalled = voskId != null || tinyAsrId != null || model.id in installed,
-        help = if (voskId != null) voskHelp(modelName) else languageHelp(source, model, languageWaits),
+        latency = latencyLabel(latency),
+        isInstalled = tinyAsrId != null || model.id in installed,
+        help = languageHelp(source, model, languageWaits),
         onChange = onOpenModels
     )
-    if (isCapturing || source.isAutoDetect || voskId != null) return
+    if (isCapturing || source.isAutoDetect) return
     betterModelFor(source.code, model, viewModel.suggestibleModels, installed)?.let { better ->
         BetterModelLine(
             viewModel, better, source.uiName, isInstalled = better.id in installed,
             isCurrentInstalled = model.id in installed || tinyAsrId != null
         )
     }
-}
-
-private fun voskHelp(modelName: String): String {
-    val language = voskLanguageOf(modelName) ?: return uiText(R.string.vosk_help_unknown)
-    return uiText(R.string.vosk_help, language.uiName)
 }
 
 /**

@@ -40,7 +40,6 @@ class ExampleRobolectricTest {
         val speechEngine = com.example.asr.SpeechRecognizerEngine(
             context,
             modelManager,
-            com.example.asr.VoskModelStore(context),
             com.example.asr.TinyAsrModelStore(context, modelManager.installer)
         )
 

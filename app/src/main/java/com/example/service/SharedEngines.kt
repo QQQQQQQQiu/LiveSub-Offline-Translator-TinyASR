@@ -4,10 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import com.example.asr.EndpointSettings
 import com.example.asr.ModelManager
-import com.example.asr.RecognitionMode
 import com.example.asr.SpeechRecognizerEngine
 import com.example.asr.TinyAsrModelStore
-import com.example.asr.VoskModelStore
 import com.example.data.AppSettings
 import com.example.translate.LocalTranslatorEngine
 import com.example.translate.TranslationPace
@@ -20,9 +18,8 @@ import com.example.translate.TranslationPace
 object SharedEngines {
     private class Engines(context: Context) {
         val models by lazy { ModelManager(context) }
-        val voskModels by lazy { VoskModelStore(context) }
         val tinyAsrModels by lazy { TinyAsrModelStore(context, models.installer) }
-        val speech by lazy { SpeechRecognizerEngine(context, models, voskModels, tinyAsrModels) }
+        val speech by lazy { SpeechRecognizerEngine(context, models, tinyAsrModels) }
         val translator by lazy { LocalTranslatorEngine(context, VoxNexusLoader(context, models)::load) }
     }
 
@@ -34,7 +31,6 @@ object SharedEngines {
     }
 
     fun models(context: Context): ModelManager = engines(context).models
-    fun voskModels(context: Context): VoskModelStore = engines(context).voskModels
     fun tinyAsrModels(context: Context): TinyAsrModelStore = engines(context).tinyAsrModels
     fun speech(context: Context): SpeechRecognizerEngine = engines(context).speech
     fun translator(context: Context): LocalTranslatorEngine = engines(context).translator
@@ -53,9 +49,7 @@ object SharedEngines {
         translator(context).confidenceThreshold = settings.languageIdConfidence
         translator(context).pace = paceOf(
             settings,
-            isWordByWord = voskModels(context).selectedId.value != null ||
-                tinyAsrModels(context).selectedId.value != null ||
-                models(context).choice.mode.value == RecognitionMode.SPEED
+            isWordByWord = true
         )
     }
 }

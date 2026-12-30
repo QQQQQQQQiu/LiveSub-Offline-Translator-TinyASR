@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
-import com.example.asr.RecognitionMode
 import com.example.audio.NoiseReduction
 import com.example.data.AppSettings
 import com.example.data.SettingKeys
@@ -125,18 +124,14 @@ private fun UserSettings(
 @Composable
 private fun ListeningSettings(settings: AppSettings, viewModel: AudioTranslatorViewModel, onOpenModels: (() -> Unit)?) {
     SettingsGroup(uiText(R.string.settings_listening)) {
-        val mode by viewModel.recognitionMode.collectAsStateWithLifecycle()
         val model by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
         val ready by viewModel.readyModelIds.collectAsStateWithLifecycle()
-        val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
         val tinyAsrId by viewModel.tinyAsrModelStore.selectedId.collectAsStateWithLifecycle()
         val modelName by viewModel.selectedSpeechModelName.collectAsStateWithLifecycle()
         val noiseRemovalNote by viewModel.noiseRemovalNote.collectAsStateWithLifecycle()
         LatencyPreference(
-            mode = mode.takeIf { voskId == null },
             modelName = modelName,
-            isModelInstalled = voskId != null || tinyAsrId != null || model.id in ready,
-            onSelect = { viewModel.setRecognitionMode(it) },
+            isModelInstalled = tinyAsrId != null || model.id in ready,
             onOpenModels = onOpenModels,
             modifier = Modifier.padding(bottom = 10.dp)
         )
@@ -211,9 +206,7 @@ private fun SubtitleSettings(settings: AppSettings, viewModel: AudioTranslatorVi
 
 @Composable
 private fun PaceSetting(settings: AppSettings, viewModel: AudioTranslatorViewModel) {
-    val mode by viewModel.recognitionMode.collectAsStateWithLifecycle()
-    val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
-    val pace = paceOf(settings, isWordByWord = voskId != null || mode == RecognitionMode.SPEED)
+    val pace = paceOf(settings, isWordByWord = true)
     ChoiceSetting(
         title = uiText(R.string.translation_pace),
         subtitle = uiText(if (pace == TranslationPace.SMOOTH) R.string.pace_smooth_text else R.string.pace_fast_text),

@@ -9,12 +9,11 @@ import org.junit.Test
 class CatalogTest {
 
     @Test
-    fun `catalog offers French and Bengali models over HTTPS`() {
-        val models = ModelCatalog.models
-        assertTrue(models.any { it.languageCode == "fr" })
-        assertTrue(models.any { it.languageCode == "bn" })
-        // Downloads are refused unless the URL is HTTPS
+    fun tinyAsrDownloadMetadataIsHttps() {
+        val models = ModelCatalog.models.filter { it.backend == AsrBackend.TINY_ASR }
+        assertEquals(setOf("tinyasr_en_ru_uk", "tinyasr_ar"), models.map { it.id }.toSet())
+        assertTrue(models.all { it.downloadUrl.startsWith(ModelCatalog.TINY_ASR_RELEASE_URL) })
         assertTrue(models.all { it.downloadUrl.startsWith("https://") })
-        assertEquals(setOf("tinyasr_en_ru_uk", "tinyasr_ar"), models.filter { it.backend == AsrBackend.TINY_ASR }.map { it.id }.toSet())
     }
+
 }

@@ -60,12 +60,11 @@ private const val LANGUAGES_SHOWN = 6
 fun SpeechModelCard(viewModel: AudioTranslatorViewModel, model: AsrModelConfig, bestFor: String?, onDelete: (DeleteRequest) -> Unit) {
     val installed by viewModel.readyModelIds.collectAsStateWithLifecycle()
     val selected by viewModel.selectedAsrModel.collectAsStateWithLifecycle()
-    val voskId by viewModel.voskModelStore.selectedId.collectAsStateWithLifecycle()
     val tinyAsrId by viewModel.tinyAsrModelStore.selectedId.collectAsStateWithLifecycle()
     val activeDownloadId by viewModel.activeDownloadId.collectAsStateWithLifecycle()
     val lastDownloadId by viewModel.lastDownloadId.collectAsStateWithLifecycle()
     val isInstalled = model.id in installed
-    val isInUse = isInstalled && voskId == null && tinyAsrId == null && model.id == selected.id
+    val isInUse = isInstalled && tinyAsrId == null && model.id == selected.id
     val isDownloading = model.id == activeDownloadId
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("asr_card_${model.id}"),

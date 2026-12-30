@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.AppErrors
 import com.example.ErrorKind
 import com.example.R
-import com.example.asr.RecognitionMode
 import com.example.data.SettingKeys
 import com.example.data.SettingsRepository
 import com.example.i18n.InAppLanguage
@@ -36,7 +35,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -172,13 +170,6 @@ class FloatingSubtitleService : Service() {
                 // Not while the user is resizing right now
                 if (!window.isResizing && saved.overlayWidthDp > 0) window.setWidthDp(saved.overlayWidthDp)
             }
-        }
-        launch {
-            // An imported Vosk model writes word by word, whatever latency is set
-            val context = this@FloatingSubtitleService
-            combine(SharedEngines.models(context).choice.mode, SharedEngines.voskModels(context).selectedId) { mode, voskId ->
-                voskId == null && mode == RecognitionMode.ACCURACY
-            }.collect { _currentSettings.value = _currentSettings.value.copy(isAccuracyMode = it) }
         }
         launch {
             SharedEngines.speech(this@FloatingSubtitleService).partialTextFlow.collect { if (!_currentSettings.value.isPaused) partialText.value = it }

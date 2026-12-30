@@ -23,7 +23,6 @@ import java.util.concurrent.atomic.AtomicInteger
 class SpeechRecognizerEngine(
     private val context: Context,
     private val modelManager: ModelManager,
-    private val voskModelStore: VoskModelStore,
     private val tinyAsrModelStore: TinyAsrModelStore
 ) {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -64,8 +63,7 @@ class SpeechRecognizerEngine(
         val tinyAsrVariant: String? = null
     )
 
-    /** [model] is null for an imported Vosk model. */
-    private class Loaded(val config: LoadedConfig, val model: AsrModelConfig?, val session: RecognizerSession)
+    private class Loaded(val config: LoadedConfig, val model: AsrModelConfig, val session: RecognizerSession)
 
     // Changed only while holding recognizerLock; every use of the session holds it too
     @Volatile private var loaded: Loaded? = null
@@ -88,7 +86,7 @@ class SpeechRecognizerEngine(
     /** True when the loaded model is told which language to listen for, once, at Start. */
     val isLockedAtStart: Boolean
         get() = loaded?.let {
-            it.model?.backend == AsrBackend.TINY_ASR || it.model?.languageHints?.isNotEmpty() == true || it.config.expectedLanguage != null
+            it.model.backend == AsrBackend.TINY_ASR || it.model.languageHints.isNotEmpty() || it.config.expectedLanguage != null
         } == true
 
     // ---- Audio ----
@@ -154,21 +152,8 @@ class SpeechRecognizerEngine(
                 Log.d(TAG, "initEngine during capture: keeping the running recognizer (${loaded?.config?.modelId})")
                 return@withLock true
             }
-            val vosk = voskModelStore.selected()
             val tinyAsr = tinyAsrModelStore.selected()
-            when {
-                vosk != null -> loadVosk(vosk)
-                tinyAsr != null -> loadTinyAsr(tinyAsr)
-                else -> loadSelected()
-            }
-        }
-    }
-
-    private suspend fun loadVosk(selected: VoskLocalModel): Boolean {
-        val config = LoadedConfig(VOSK_PREFIX + selected.id)
-        return load(config, model = null, selected.name, R.string.error_load_vosk, { voskModelStore.reasonNotToLoad(selected) }) {
-            val (model, recognizer) = voskModelStore.loadGuarded(selected.id) { RecognizerLoader.vosk(selected.directory) }
-            VoskSession(model, recognizer, lines, guardFirstRecognition = { recognize -> voskModelStore.loadGuarded(selected.id, recognize) })
+            if (tinyAsr != null) loadTinyAsr(tinyAsr) else loadSelected()
         }
     }
 
@@ -262,7 +247,7 @@ class SpeechRecognizerEngine(
     }
 
     private suspend fun load(
-        config: LoadedConfig, model: AsrModelConfig?, name: String, failureText: Int,
+        config: LoadedConfig, model: AsrModelConfig, name: String, failureText: Int,
         reasonNotToLoad: suspend () -> String?, create: () -> RecognizerSession
     ): Boolean {
         if (loaded?.config == config) return true
@@ -325,8 +310,7 @@ class SpeechRecognizerEngine(
      * replace it (not installed). Otherwise a deleted or switched-off model stayed in memory.
      */
     fun releaseIfNotSelected() {
-        val wanted = voskModelStore.selected()?.let { VOSK_PREFIX + it.id }
-            ?: tinyAsrModelStore.selected()?.id
+        val wanted = tinyAsrModelStore.selected()?.id
             ?: modelManager.choice.selectedModel.value.id
         val id = loaded?.config?.modelId ?: return
         if (id != wanted) onModelDeleted(id)
@@ -359,7 +343,5 @@ class SpeechRecognizerEngine(
 
     companion object {
         private const val TAG = "SpeechRecognizerEngine"
-        /** Before the id of an imported model, to tell it from the catalog's. */
-        const val VOSK_PREFIX = "vosk_"
     }
 }

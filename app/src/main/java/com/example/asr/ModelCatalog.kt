@@ -88,7 +88,7 @@ object ModelCatalog {
 
     private const val STREAM_REPLAY_SEC = 0.4f
 
-    /** Every model that is downloaded from the Models tab: for speech and for translation. */
+    /** Download metadata, including legacy speech models kept for existing installations. */
     val downloadable: List<DownloadableModel> get() = models + VoxNexusModel
 
     // Whisper can be locked to any language code it knows; this marker means "any"
@@ -373,7 +373,11 @@ object ModelCatalog {
     val availableModels: List<AsrModelConfig>
         get() = models.filter { it.backend != AsrBackend.TINY_ASR || Build.SUPPORTED_ABIS.contains("arm64-v8a") }
 
-    fun modelsFor(mode: RecognitionMode): List<AsrModelConfig> = availableModels.filter { it.mode == mode }
+    fun modelsFor(mode: RecognitionMode): List<AsrModelConfig> = models.filter { it.mode == mode }
+
+    /** TinyASR models exposed for selection in this branch. */
+    val selectableModels: List<AsrModelConfig>
+        get() = models.filter { it.backend == AsrBackend.TINY_ASR && Build.SUPPORTED_ABIS.contains("arm64-v8a") }
 
     private fun kroko(code: String, language: String, sizeBytes: Long, sha256: String, memoryMb: Int) = AsrModelConfig(
         id = "kroko_$code",
