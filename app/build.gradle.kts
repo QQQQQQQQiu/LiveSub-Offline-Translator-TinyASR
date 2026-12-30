@@ -86,7 +86,12 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      signingConfig = if (System.getenv("KEYSTORE_PATH") != null || file("${rootDir}/debug.keystore").exists()) {
+        signingConfigs.getByName("release")
+      } else {
+        // The project keystore is gitignored; use Gradle's generated debug key on fresh CI checkouts.
+        signingConfigs.getByName("debug")
+      }
     }
     debug {
       // debug.keystore is gitignored; fall back to the default Android debug key on fresh clones
