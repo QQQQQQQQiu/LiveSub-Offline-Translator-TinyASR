@@ -86,22 +86,7 @@ class TinyAsrModelStore(
             if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
             if (!staging.mkdirs()) throw IOException(uiText(R.string.tinyasr_import_failed))
             val modelFile = File(staging, MODEL_FILE_NAME)
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(modelFile).use { output ->
-                    val buffer = ByteArray(BUFFER_SIZE)
-                    var writtenSinceSpaceCheck = 0L
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        output.write(buffer, 0, count)
-                        writtenSinceSpaceCheck += count
-                        if (writtenSinceSpaceCheck >= SPACE_CHECK_BYTES) {
-                            writtenSinceSpaceCheck = 0
-                            if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
-                        }
-                    }
-                }
-            } ?: throw IOException(uiText(R.string.tinyasr_file_unreadable))
+            copyModelFile(uri, modelFile)
             if (modelFile.length() < MIN_MODEL_BYTES) throw IOException(uiText(R.string.tinyasr_invalid_model))
 
             val report = inspect(staging)
@@ -139,6 +124,25 @@ class TinyAsrModelStore(
             _importing.value = false
             importLock.unlock()
         }
+    }
+
+    private fun copyModelFile(uri: Uri, modelFile: File) {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(modelFile).use { output ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                var writtenSinceSpaceCheck = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                    writtenSinceSpaceCheck += count
+                    if (writtenSinceSpaceCheck >= SPACE_CHECK_BYTES) {
+                        writtenSinceSpaceCheck = 0
+                        if (root.usableSpace < MIN_FREE_BYTES) throw IOException("ENOSPC")
+                    }
+                }
+            }
+        } ?: throw IOException(uiText(R.string.tinyasr_file_unreadable))
     }
 
     suspend fun reasonNotToLoad(model: TinyAsrLocalModel): String? =
