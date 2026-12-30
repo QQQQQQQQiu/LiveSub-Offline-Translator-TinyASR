@@ -31,16 +31,26 @@ jobs:
           fi
 
       - name: Build APK
-        run: bash ./gradlew --no-daemon --console=plain :app:assembleGithubDebug
+        run: bash ./gradlew --no-daemon --console=plain -PsplitApk=true :app:assembleGithubDebug
 
       - name: Publish APK to a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          apk=app/build/outputs/apk/github/debug/app-github-debug.apk
+          apks=(
+            app/build/outputs/apk/github/debug/app-github-arm64-v8a-debug.apk
+            app/build/outputs/apk/github/debug/app-github-armeabi-v7a-debug.apk
+            app/build/outputs/apk/github/debug/app-github-x86_64-debug.apk
+          )
+          for apk in "${apks[@]}"; do
+            if [[ ! -f "$apk" ]]; then
+              echo "Expected APK was not built: $apk" >&2
+              exit 1
+            fi
+          done
           tag="debug-build-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" "$apk" \
+          gh release create "$tag" "${apks[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Debug APK (${GITHUB_REF_NAME} #${GITHUB_RUN_NUMBER})" \

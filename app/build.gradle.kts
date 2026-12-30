@@ -26,6 +26,15 @@ android {
     }
   }
 
+  splits {
+    abi {
+      isEnable = providers.gradleProperty("splitApk").orNull == "true"
+      reset()
+      include("arm64-v8a", "armeabi-v7a", "x86_64")
+      isUniversalApk = false
+    }
+  }
+
   // The updater is only in the GitHub version: Google Play forbids apps to update themselves
   flavorDimensions += "store"
   productFlavors {

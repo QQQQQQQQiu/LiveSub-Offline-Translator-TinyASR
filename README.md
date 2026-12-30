@@ -240,6 +240,8 @@ Create `local.properties` with `sdk.dir=<path to your Android SDK>`. Debug build
 ./gradlew :app:connectedGithubDebugAndroidTest    # UI tests: emulator only, see below
 ```
 
+The **Build APK** GitHub workflow publishes separate `arm64-v8a`, `armeabi-v7a` and `x86_64` APKs. A normal local build remains a single APK.
+
 There are two versions: `github` updates itself from the releases here, `play` leaves that out because Google Play does not allow it.
 
 Run the UI tests on an emulator with no phone connected. Gradle uninstalls the app when they finish, and with it all models and history; the tests themselves skip real phones.
