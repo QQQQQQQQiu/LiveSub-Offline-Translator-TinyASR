@@ -198,7 +198,7 @@
     <string name="size_mb">%1$s MB</string>
     <string name="delete">Delete</string>
     <string name="speech_models">Speech models</string>
-    <string name="speech_models_text">TinyASR runs on your phone. Download a built-in model or import your own .tzf model.</string>
+    <string name="speech_models_text">Import a TinyASR .tzf model to recognize speech offline on your phone.</string>
     <string name="group_accuracy">Whole sentences with the fewest mistakes.</string>
     <string name="group_speed">Words appear while they are spoken, with more mistakes.</string>
     <string name="group_current">%1$s Your current latency.</string>
@@ -246,7 +246,7 @@
     <string name="get_it">Get it</string>
     <string name="vosk_title">Your own Vosk model</string>
     <string name="vosk_text">For a language missing above: download a small model as a ZIP from alphacephei.com/vosk/models, then import it here.</string>
-    <string name="tinyasr_custom_title">Your own TinyASR model</string>
+    <string name="tinyasr_custom_title">Imported TinyASR models</string>
     <string name="tinyasr_custom_text">Import a TinyASR .tzf file. LiveSub checks the model and lists its supported languages. The required speech detector is downloaded if missing.</string>
     <string name="tinyasr_arm64_only">TinyASR models are available on 64-bit ARM devices only.</string>
     <string name="tinyasr_custom_name">TinyASR model</string>
@@ -255,17 +255,16 @@
     <string name="tinyasr_invalid_model">This file is not a usable TinyASR .tzf model.</string>
     <string name="tinyasr_not_tested">LiveSub could not safely test this model. Check that it is valid and try again.</string>
     <string name="tinyasr_no_supported_languages">This model has no languages supported by LiveSub.</string>
-    <string name="tinyasr_chinese_writing">Chinese: %1$s</string>
+    <string name="tinyasr_language_variant">%1$s model variant: %2$s</string>
     <string name="tinyasr_simplified_chinese">Simplified</string>
     <string name="tinyasr_traditional_chinese">Traditional</string>
     <string name="tinyasr_import_failed">LiveSub could not install this model.</string>
     <string name="tinyasr_import_failed_reason">LiveSub could not install this model: %1$s</string>
     <string name="tinyasr_no_storage">There is not enough free storage to import this model.</string>
-    <string name="delete_tinyasr_text">LiveSub cannot download it again. To use it later, import its .tzf file again.</string>
+    <string name="delete_tinyasr_text">LiveSub cannot restore it after deletion. To use it later, import its .tzf file again.</string>
     <string name="in_use">In use</string>
     <string name="use">Use</string>
     <string name="delete_name">Delete %1$s</string>
-    <string name="use_built_in">Use the built-in models instead</string>
     <string name="importing">Importing…</string>
     <string name="import_zip">Import a ZIP</string>
     <string name="import_tzf">Import a .tzf file</string>

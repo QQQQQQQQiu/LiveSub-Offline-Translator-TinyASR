@@ -62,20 +62,11 @@ class ModelManager(
         storage.removeRetiredFiles()
         storage.removeOrphanedDownloads()
         installer.refreshPartialDownloads()
-        if (ModelCatalog.models.any { storage.isOnlyMissingDetector(it) }) {
+        if (ModelCatalog.selectableModels.any { storage.isOnlyMissingDetector(it) }) {
             try {
                 installer.ensureInstalled(HelperModel.DETECTOR)
             } catch (e: IOException) {
                 Log.w("ModelManager", "Could not fetch the missing speech detector: ${e.message}")
-            }
-        }
-        if (ModelCatalog.availableModels.any {
-                it.backend == AsrBackend.TINY_ASR && storage.isComplete(storage.directoryOf(it), it)
-            }) {
-            try {
-                installer.ensureInstalled(HelperModel.TINYASR_VAD)
-            } catch (e: IOException) {
-                Log.w("ModelManager", "Could not fetch the tinyasr speech detector: ${e.message}")
             }
         }
         val ready = refreshReadyModels()
@@ -88,7 +79,7 @@ class ModelManager(
 
     /** The models worth suggesting: not those whose file didn't work here. */
     val suggestibleModels: List<AsrModelConfig>
-        get() = ModelCatalog.availableModels.filter { it.id !in _failedModelIds.value || it.id in _readyModelIds.value }
+        get() = ModelCatalog.selectableModels.filter { it.id !in _failedModelIds.value || it.id in _readyModelIds.value }
 
     fun isSelectedModelReady(): Boolean = selectedModelFiles() != null
 
@@ -101,9 +92,9 @@ class ModelManager(
     }
 
     suspend fun refreshReadyModels(): Set<String> = withContext(Dispatchers.IO) {
-        val ready = ModelCatalog.availableModels.filter { storage.isInstalled(it) }.map { it.id }.toSet()
+        val ready = ModelCatalog.selectableModels.filter { storage.isInstalled(it) }.map { it.id }.toSet()
         _readyModelIds.value = ready
-        _needsDetectorIds.value = ModelCatalog.availableModels.filter { storage.isOnlyMissingDetector(it) }.map { it.id }.toSet()
+        _needsDetectorIds.value = ModelCatalog.selectableModels.filter { storage.isOnlyMissingDetector(it) }.map { it.id }.toSet()
         _isTranslatorInstalled.value = storage.isInstalled(VoxNexusModel)
         _failedModelIds.value = ModelCatalog.downloadable.map { it.id }.filter { trials.hasFailed(it) }.toSet()
         ready

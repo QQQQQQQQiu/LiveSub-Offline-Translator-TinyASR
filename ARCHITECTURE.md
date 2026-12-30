@@ -18,7 +18,7 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 |---|---|
 | `service/` | Listening in the background, the process-wide engines (`SharedEngines`), the Quick Settings tile, notifications. |
 | `audio/` | Reading and cleaning sound. |
-| `asr/` | TinyASR model selection and import, model downloads, crash guard and recognition. Legacy recognizers remain for existing model data. |
+| `asr/` | TinyASR model import and recognition, helper-model downloads, crash guard and compatibility cleanup. Speech models are imported; only the translation model is downloadable. |
 | `text/` | Which writing system a text is in. |
 | `translate/` | Translation, language detection and language packs. |
 | `overlay/` | The floating window: position, size, settings, and paging of movie-style subtitles. In the Roll-up style it gets longer at the bottom with the text (`WindowGrowth` in `ui/components/`), so the lines being read stay in place. |
@@ -29,9 +29,9 @@ LiveSub hears the phone's sound or the microphone, turns speech into text, trans
 
 ## Speech models
 
-- **Select:** `ModelCatalog.selectableModels` exposes the built-in TinyASR `.tzf` models in the Models tab. The older entries in `ModelCatalog.models` are retained for migration and compatibility, not model selection.
-- **Install:** `ModelInstaller.downloadAndInstall` downloads and verifies a TinyASR model, stores the raw `.tzf` file, tries it, and only then moves it into place.
-- **Import:** `TinyAsrModelStore` accepts raw `.tzf` files, validates them in `ModelTrialService`, and stores both the detected translation-language codes and TinyASR's native language tags beside the private model file. The native tags preserve script variants such as `zh-Hans` and `zh-Hant`.
+- **Select:** `ModelCatalog.selectableModels` is empty; users select models they imported from the Models tab. The older entries in `ModelCatalog.models` remain for compatibility and cleanup, not selection or download.
+- **Import:** `TinyAsrModelStore` accepts raw `.tzf` files, validates them in `ModelTrialService`, and stores both detected translation-language codes and TinyASR's native language tags beside the private model file. Native tags preserve variants such as `ja-JP`, `zh-Hans` and `zh-Hant`, which are selectable when multiple tags map to the same translation language.
+- **Helper download:** `ModelInstaller` downloads helper models such as the TinyASR VAD detector when needed; it does not download speech-recognition models.
 - **Broken model:** the native library ends the whole process when a file is bad, and Kotlin can't catch that. So `ModelTrialService` tries each new or imported model in a process of its own: if that dies, the model isn't installed, `TrialRecords` remembers the file and the user sees why. If an installed model ends the app while it loads or recognizes for the first time, `LoadCrashGuard.removeModelThatCrashed` removes it at the next start. A model that Android closed the app over for memory is kept from automatic loading. A crash later than that isn't caught.
 
 ## The downloadable translator

@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.asr.TinyAsrLocalModel
+import com.example.asr.tinyAsrLanguageVariantGroups
 import com.example.i18n.uiText
+import com.example.i18n.uiLanguageName
 
 @Composable
 fun TinyAsrModelsCard(viewModel: AudioTranslatorViewModel, onDelete: (DeleteRequest) -> Unit) {
@@ -75,11 +77,6 @@ fun TinyAsrModelsCard(viewModel: AudioTranslatorViewModel, onDelete: (DeleteRequ
                     ) { viewModel.deleteTinyAsrModel(model.id) })
                 }
             }
-            if (supportedDevice && selectedId != null) {
-                OutlinedButton(onClick = { viewModel.selectTinyAsrModel(null) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(uiText(R.string.use_built_in))
-                }
-            }
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/octet-stream", "*/*")) },
                 enabled = supportedDevice && !isImporting,
@@ -114,7 +111,7 @@ private fun TinyAsrModelRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            ChineseScriptPicker(model, onSelect = { viewModel.selectTinyAsrVariant(model.id, it) })
+            TinyAsrLanguageVariantPickers(model) { viewModel.selectTinyAsrVariant(model.id, it) }
             if (isSelected) Text(uiText(R.string.in_use), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
         if (!isSelected) OutlinedButton(onClick = onSelect) { Text(uiText(R.string.use)) }
@@ -125,29 +122,36 @@ private fun TinyAsrModelRow(
 }
 
 @Composable
-private fun ChineseScriptPicker(model: TinyAsrLocalModel, onSelect: (String) -> Unit) {
-    val choices = model.nativeLanguageCodes.mapNotNull { code ->
-        tinyAsrChineseScript(code)?.let { label -> code to label }
-    }.distinctBy { it.second }
-    if (choices.size < 2) return
-    var expanded by remember(model.id) { mutableStateOf(false) }
-    val selected = choices.firstOrNull { it.first == model.selectedNativeLanguage } ?: choices.first()
-    Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.testTag("tinyasr_script_${model.id}")) {
-            Text(uiText(R.string.tinyasr_chinese_writing, uiText(selected.second)))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            choices.forEach { (code, label) ->
-                DropdownMenuItem(
-                    text = { Text(uiText(label)) },
-                    onClick = {
-                        expanded = false
-                        onSelect(code)
-                    }
-                )
+private fun TinyAsrLanguageVariantPickers(model: TinyAsrLocalModel, onSelect: (String) -> Unit) {
+    val groups = tinyAsrLanguageVariantGroups(model.nativeLanguageCodes, model.model.spokenCodes.toSet())
+    groups.forEach { group ->
+        var expanded by remember(model.id, group.languageCode) { mutableStateOf(false) }
+        val selected = group.nativeCodes.firstOrNull { it == model.selectedNativeLanguage } ?: group.nativeCodes.first()
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.testTag("tinyasr_variant_${model.id}_${group.languageCode}")
+            ) {
+                Text(uiText(R.string.tinyasr_language_variant, uiLanguageName(group.languageCode), variantLabel(selected)))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                group.nativeCodes.forEach { code ->
+                    DropdownMenuItem(
+                        text = { Text(variantLabel(code)) },
+                        onClick = {
+                            expanded = false
+                            onSelect(code)
+                        }
+                    )
+                }
             }
         }
     }
+}
+
+private fun variantLabel(code: String): String {
+    val chineseScript = tinyAsrChineseScript(code)
+    return if (chineseScript == null) code else "${uiText(chineseScript)} ($code)"
 }
 
 private fun tinyAsrChineseScript(code: String): Int? {

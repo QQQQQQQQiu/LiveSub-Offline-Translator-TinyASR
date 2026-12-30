@@ -68,7 +68,7 @@ Test builds are signed with a debug key, so Android may warn that the developer 
 ## How to use
 
 1. **Pick languages.** On the **Translate** tab, choose a language supported by your TinyASR model (or Auto-Detect) and the language you want to read.
-2. **Follow the big button.** While something is missing, it offers the next step: getting a TinyASR model for the language you want to hear, then the translation pack (about 30 MB each; English is built in). Choose a built-in TinyASR model or import your own `.tzf` file in the **Models** tab.
+2. **Follow the big button.** While something is missing, it offers the next step: importing a TinyASR `.tzf` model for the language you want to hear, then getting the translation pack (about 30 MB each; English is built in). Import a model in the **Models** tab.
 3. **Choose what to listen to:** **Phone audio** (videos, games, other apps) or **Microphone**.
 4. **Start.** Press **Start subtitles** and allow audio capture when Android asks. The floating subtitles open by themselves (you can turn that off in Settings).
 5. **Use the floating subtitles.** Drag the top bar to move them, drag the corner to resize, and double-tap to hide the controls. The sliders icon sets text size, lines (up to 8), how far back you can scroll, style and theme.
@@ -82,10 +82,9 @@ Some apps don't let other apps hear them (Netflix and other protected video, for
 ## Features
 
 - **Captures app audio or the microphone.** Internal capture uses Android's audio playback capture (Android 10+).
-- **On-device TinyASR speech recognition:** choose a built-in English/Russian/Ukrainian or Arabic streaming model in **Models**. The multilingual model detects which of its three languages is spoken. TinyASR is available on 64-bit ARM devices.
-- **Bring your own TinyASR model:** import a `.tzf` model file from the Models tab. LiveSub validates it in an isolated process and exposes its supported languages; models with Simplified and Traditional Chinese can be switched between them.
+- **On-device TinyASR speech recognition:** import a `.tzf` model file in **Models**. LiveSub validates it in an isolated process and exposes its supported languages; models with multiple native variants, including Japanese or Simplified and Traditional Chinese, let you choose one. TinyASR is available on 64-bit ARM devices.
 - **Whole-sentence translation:** pieces split by short pauses are joined before translating, so meaning isn't cut in half.
-- **On-device translation** with Google ML Kit into 59 languages, with automatic detection of the spoken language. Add **VoxNexus** from the Models tab for better finished sentences in 30 of them. TinyASR supports English, Russian, Ukrainian and Arabic with the built-in models; imported models may add other supported languages.
+- **On-device translation** with Google ML Kit into 59 languages, with automatic detection of the spoken language. Add **VoxNexus** from the Models tab for better finished sentences in 30 of them. Imported TinyASR models provide the speech-recognition languages.
 - **Tells you what it heard:** with Auto-Detect, once a few lines in a row are in the same language, LiveSub names it and offers to pick it. It never switches by itself, and it still shows the last heard language after Stop.
 - **Remembers your languages:** the spoken and subtitle languages you pick stay set the next time you open the app.
 - **Floating subtitles** over any app, in three styles:
@@ -138,24 +137,19 @@ If something doesn't work, feel free to [drop an issue](https://github.com/R-Dil
 
 ## Speech models
 
-TinyASR models come from [Mumli v1.3](https://github.com/yshalsager/mumli/releases/tag/v1.3) and are downloaded inside the app. Sizes are download sizes.
-
-| Model | Languages | Download | Notes |
-|---|---|---|---|
-| TinyASR | English, Russian, Ukrainian | 37 MB | Auto-detects among the three; 64-bit ARM |
-| TinyASR | Arabic | 46 MB | 64-bit ARM |
+TinyASR speech models are not downloaded by LiveSub. Import a compatible `.tzf` file in the Models tab; model files can be obtained separately from sources such as [Mumli](https://github.com/yshalsager/mumli).
 
 **A better translator: VoxNexus** (384 MB). It is a translation model, not a speech model: find it in the Models tab under **Translation**. It does the finished sentences between any two of its 30 languages: Arabic, Bengali, Chinese, Czech, Dutch, English, French, German, Gujarati, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Marathi, Persian, Polish, Portuguese, Russian, Spanish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese. Google's packs still translate the words shown while someone is speaking, all other languages, and any line VoxNexus can't finish in time. It needs about 700 MB of free memory while you listen, so on a phone with little memory LiveSub stays with Google's packs and tells you.
 
 ### Languages
 
-The built-in TinyASR models recognize English, Russian, Ukrainian and Arabic. Imported `.tzf` models can add the languages supported by those model files.
+An imported `.tzf` model provides the supported speech-recognition languages.
 
 - **Subtitles:** all 59 languages Google ML Kit can translate.
 
-TinyASR downloads its Silero VAD file when needed.
+LiveSub downloads its small Silero VAD speech detector when needed; this helper is not an ASR model.
 
-**Your own TinyASR model.** Import a raw `.tzf` model file from **Models → Your own TinyASR model**. LiveSub checks the file in its isolated model-trial process, keeps only languages it can translate, and then lets you select or delete the model. Models containing both Simplified and Traditional Chinese let you choose the writing system. TinyASR is available on 64-bit ARM devices. The required Silero VAD file is downloaded if needed; the imported model itself is not sent anywhere.
+**Import a TinyASR model.** Import a raw `.tzf` model file from **Models → Imported TinyASR models**. LiveSub checks the file in its isolated model-trial process, keeps only languages it can translate, and then lets you select or delete the model. If the model has multiple native tags for one language (for example, Japanese variants or Simplified and Traditional Chinese), you can choose which variant to use. TinyASR is available on 64-bit ARM devices. The imported model itself is not sent anywhere.
 
 | License | Models |
 |---|---|

@@ -201,7 +201,7 @@ internal fun tinyAsrLanguagesForSession(
         }
         .groupBy({ it.first }, { it.second })
         .map { (translationCode, variants) ->
-            if (translationCode == "zh" && variants.size > 1) {
+            if (variants.size > 1) {
                 preferredNativeLanguage?.takeIf { it in variants } ?: variants.first()
             } else {
                 variants.first()

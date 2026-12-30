@@ -1,6 +1,7 @@
 package com.example.asr
 
 import android.content.SharedPreferences
+import com.example.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,7 +63,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
             val mode = _mode.value
             if (savedFor(mode) != null) return
             val installed = ModelCatalog.selectableModels.filter { it.mode == mode && it.id in ready }
-            val pick = installed.firstOrNull { it.id == defaultIdFor(mode) } ?: installed.firstOrNull() ?: return
+            val pick = installed.firstOrNull() ?: return
             remember(pick)
             _selectedModel.value = pick
         }
@@ -110,7 +111,7 @@ class ModelChoice(private val prefs: SharedPreferences) {
     }
 
     private fun chosenFor(mode: RecognitionMode): AsrModelConfig =
-        savedFor(mode) ?: ModelCatalog.models.first { it.id == defaultIdFor(mode) }
+        savedFor(mode) ?: IMPORT_REQUIRED_MODEL
 
     private fun savedFor(mode: RecognitionMode): AsrModelConfig? {
         val saved = prefs.getString(keyFor(mode), null)
@@ -119,15 +120,31 @@ class ModelChoice(private val prefs: SharedPreferences) {
 
     private fun keyFor(mode: RecognitionMode) = if (mode == RecognitionMode.SPEED) KEY_SELECTED_MODEL_ID else KEY_SELECTED_ACCURATE_MODEL_ID
 
-    private fun defaultIdFor(mode: RecognitionMode) = if (mode == RecognitionMode.SPEED) DEFAULT_MODEL_ID else DEFAULT_ACCURATE_MODEL_ID
-
     companion object {
-        // Default selection on a fresh install
-        const val DEFAULT_MODEL_ID = "tinyasr_en_ru_uk"
-        const val DEFAULT_ACCURATE_MODEL_ID = "sensevoice"
+        const val DEFAULT_MODEL_ID = "tinyasr_import_required"
+        const val DEFAULT_ACCURATE_MODEL_ID = "tinyasr_import_required"
         private const val KEY_SELECTED_MODEL_ID = "selected_model_id"
         private const val KEY_SELECTED_ACCURATE_MODEL_ID = "selected_accurate_model_id"
         private const val KEY_MODE = "recognition_mode"
         private const val KEY_USES_TRANSLATOR = "uses_voxnexus"
+
+        private val IMPORT_REQUIRED_MODEL = AsrModelConfig(
+            id = DEFAULT_MODEL_ID,
+            name = "TinyASR",
+            languageCode = "multi",
+            spokenCodes = emptyList(),
+            about = R.string.about_tinyasr_imported,
+            downloadUrl = "",
+            totalSizeBytes = 0,
+            archiveSha256 = "",
+            memoryMb = 60,
+            encoderFilename = TinyAsrModelStore.MODEL_FILE_NAME,
+            decoderFilename = "",
+            joinerFilename = "",
+            tokensFilename = TinyAsrModelStore.MODEL_FILE_NAME,
+            license = "GPL-3.0-or-later",
+            languageHints = emptyList(),
+            backend = AsrBackend.TINY_ASR
+        )
     }
 }

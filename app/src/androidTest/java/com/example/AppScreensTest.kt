@@ -160,21 +160,20 @@ class AppScreensTest {
     fun onlyTinyAsrRecognitionModelsAreShown() {
         compose.onNodeWithTag("tab_manage_models").performClick()
         compose.onNodeWithTag("tinyasr_models_card").assertIsDisplayed()
+        compose.onNodeWithTag("import_tinyasr").assertIsDisplayed()
         compose.onNodeWithTag("vosk_models_card").assertDoesNotExist()
         compose.onNodeWithTag("asr_card_sensevoice").assertDoesNotExist()
         compose.onNodeWithTag("asr_card_omnilingual").assertDoesNotExist()
         compose.onNodeWithTag("other_models_accuracy").assertDoesNotExist()
+        compose.onNodeWithTag("best_for_tinyasr_en_ru_uk").assertDoesNotExist()
     }
 
     @Test
-    fun theHeardLanguageCanBePickedAndHasABestModel() {
+    fun theHeardLanguageCanBePickedWithoutASpeechModelDownload() {
         assumeTinyAsrSupported()
         repeat(3) { translator.translateText("Доброе утро, как дела? Сегодня хорошая погода.", isFinal = true, utteranceId = 9_000L + it) }
         waitFor("Russian is offered") { compose.onNodeWithTag("heard_language_line").isShown() }
         compose.onNodeWithText("Last heard: Russian.").assertIsDisplayed()
-        compose.onNodeWithTag("tab_manage_models").performClick()
-        val list = compose.onNodeWithTag("model_management_screen")
-        list.performScrollToNode(hasTestTag("best_for_tinyasr_en_ru_uk"))
         compose.onNodeWithTag("tab_translate").performClick()
         compose.onNodeWithTag("heard_language_button").performClick()
         waitFor("Russian is chosen") { textOf("source_language_button").contains("Russian") }
@@ -202,12 +201,14 @@ class AppScreensTest {
     }
 
     @Test
-    fun onlyTinyAsrModelsAreOfferedInTheModelList() {
+    fun speechModelsMustBeImported() {
         compose.onNodeWithTag("tab_manage_models").performClick()
         compose.onNodeWithTag("asr_card_omnilingual").assertDoesNotExist()
         compose.onNodeWithTag("asr_card_moonshine_ar").assertDoesNotExist()
         compose.onNodeWithTag("vosk_models_card").assertDoesNotExist()
         compose.onNodeWithTag("tinyasr_models_card").assertIsDisplayed()
+        compose.onNodeWithTag("import_tinyasr").assertIsDisplayed()
+        compose.onNodeWithTag("best_for_tinyasr_en_ru_uk").assertDoesNotExist()
     }
 
     @Test

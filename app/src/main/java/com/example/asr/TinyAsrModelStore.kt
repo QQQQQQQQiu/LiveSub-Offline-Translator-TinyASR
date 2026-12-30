@@ -262,3 +262,17 @@ internal fun tinyAsrLanguageCode(nativeCode: String, supportedLanguages: Set<Str
     }
     return translationCode.takeIf { it in supportedLanguages }
 }
+
+internal data class TinyAsrLanguageVariantGroup(val languageCode: String, val nativeCodes: List<String>)
+
+internal fun tinyAsrLanguageVariantGroups(
+    nativeLanguageCodes: List<String>,
+    supportedLanguageCodes: Set<String>
+): List<TinyAsrLanguageVariantGroup> =
+    nativeLanguageCodes.distinct()
+        .mapNotNull { nativeCode ->
+            tinyAsrLanguageCode(nativeCode, supportedLanguageCodes)?.let { it to nativeCode }
+        }
+        .groupBy({ it.first }, { it.second })
+        .map { (languageCode, nativeCodes) -> TinyAsrLanguageVariantGroup(languageCode, nativeCodes) }
+        .filter { it.nativeCodes.size > 1 }

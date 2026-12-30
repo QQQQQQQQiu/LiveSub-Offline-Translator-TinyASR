@@ -3,7 +3,6 @@ package com.example
 import com.example.asr.ModelStorage
 import com.example.asr.ModelChoice
 import android.content.Context
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.example.asr.ModelCatalog
 import com.example.asr.ModelManager
@@ -13,6 +12,7 @@ import com.example.asr.TrialReport
 import com.example.asr.TrialResult
 import com.example.asr.VoskModelStore
 import com.example.asr.tinyAsrLanguageCode
+import com.example.asr.tinyAsrLanguageVariantGroups
 import com.example.asr.tinyAsrLanguagesForSession
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -60,15 +60,9 @@ class ModelSelectionTest {
     }
 
     @Test
-    fun onlyTinyAsrModelsAreAvailableToSelect() {
-        val expected = if (Build.SUPPORTED_ABIS.contains("arm64-v8a")) {
-            setOf("tinyasr_en_ru_uk", "tinyasr_ar")
-        } else {
-            emptySet()
-        }
-        assertEquals(expected, ModelCatalog.selectableModels.map { it.id }.toSet())
-        assertTrue(ModelCatalog.models.filter { it.backend == com.example.asr.AsrBackend.TINY_ASR }
-            .all { it.downloadUrl.startsWith(ModelCatalog.TINY_ASR_RELEASE_URL) && it.tokensFilename == it.encoderFilename })
+    fun noBuiltInTinyAsrSpeechModelsAreAvailable() {
+        assertTrue(ModelCatalog.selectableModels.isEmpty())
+        assertTrue(ModelCatalog.downloadable.none { it is com.example.asr.AsrModelConfig })
     }
 
     @Test
@@ -254,6 +248,22 @@ class ModelSelectionTest {
         assertEquals(
             listOf("zh-Hans"),
             tinyAsrLanguagesForSession(nativeLanguages, listOf("zh", "en"), "zh-Hant", "zh")
+        )
+    }
+
+    @Test
+    fun importedJapaneseModelExposesAndUsesItsNativeLanguageVariants() {
+        val nativeLanguages = listOf("ja", "ja-JP", "en")
+        val variants = tinyAsrLanguageVariantGroups(nativeLanguages, setOf("ja", "en"))
+
+        assertEquals(listOf("ja", "ja-JP"), variants.single().nativeCodes)
+        assertEquals(
+            listOf("ja-JP"),
+            tinyAsrLanguagesForSession(nativeLanguages, listOf("ja", "en"), "ja-JP", null)
+        )
+        assertEquals(
+            listOf("ja-JP"),
+            tinyAsrLanguagesForSession(nativeLanguages, listOf("ja", "en"), "ja-JP", "ja")
         )
     }
 

@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
-import com.example.asr.RecognitionMode
 import com.example.i18n.uiText
 import com.example.ui.components.ConfirmDialog
 
@@ -40,7 +38,6 @@ fun ModelManagementScreen(
     var pendingDelete by remember { mutableStateOf<DeleteRequest?>(null) }
     pendingDelete?.let { ConfirmDialog(it.title, it.message, uiText(R.string.delete), it.onConfirm, onDismiss = { pendingDelete = null }) }
 
-    val groups = listOf(key(RecognitionMode.SPEED) { speechModelGroup(viewModel, RecognitionMode.SPEED) })
     val packs = languagePackList(viewModel)
     LazyColumn(
         modifier = modifier
@@ -53,7 +50,6 @@ fun ModelManagementScreen(
             SectionHeader(uiText(R.string.speech_models), uiText(R.string.speech_models_text))
             StorageSummary(freeMb = availableStorageMb)
         }
-        groups.forEach { speechModels(viewModel, it, onDelete = { request -> pendingDelete = request }) }
         item { TinyAsrModelsCard(viewModel, onDelete = { pendingDelete = it }) }
         item { SectionHeader(uiText(R.string.translation), uiText(R.string.translation_text)) }
         item(key = "translator_model") { TranslatorModelCard(viewModel, onDelete = { pendingDelete = it }) }
