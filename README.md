@@ -57,13 +57,6 @@ Most live-translation apps send your audio to a cloud service, only listen to th
 
 If LiveSub is useful to you, please give it a ⭐ — it helps others find it.
 
-## Download
-
-Get the latest APK from the [latest release](https://github.com/R-Dilipkumar/LiveSub-Offline-Translator/releases/latest) (or browse [all releases](https://github.com/R-Dilipkumar/LiveSub-Offline-Translator/releases)). Open it on your phone and allow installing from that source.
-
-Test builds are signed with a debug key, so Android may warn that the developer is unknown.
-
-**Upgrading from v1.2.0 or older:** from v1.2.1 the app has a new package name (`io.github.livesub.tinyasr`), so it installs as a separate app. Uninstall the old LiveSub first; downloaded models and history don't carry over.
 
 ## How to use
 
@@ -102,38 +95,7 @@ Some apps don't let other apps hear them (Netflix and other protected video, for
 - **Audio clean-up tuned for speech**: rumble filter, a boost for quiet or husky voices, and an optional noise gate.
 - **Simple settings** for subtitles, plus **Developer settings** for recognition tuning (pause length, restart timing, shortest sentence, handling of one-character results) and a recorder that saves exactly what the speech engine hears.
 
-## New in 1.7.1: subtitles that hold still
 
-- **Words you have read hardly ever change.** Before, a translation could be rewritten several times while someone was speaking. Now whole sentences are shown, and a long one starts with the words that have settled. This is the new default with the "About 1 second" models. Prefer speed? Choose **Fast** in Settings → Show the translation.
-- **The box grows with the text.** A long sentence makes it longer at the bottom, and the lines you are reading stay where they are. You can switch this off in Settings → Grow with the text.
-- **More room to read:** more space between and around the lines, and long sentences come in at a calmer pace.
-
-## New in 1.7.0: the biggest leap in translation yet
-
-**Translation quality is greatly improved.** Lines are more meaningful than in any version before.
-
-With the "About 1 second" models that write punctuation, such as SenseVoice and Parakeet, LiveSub now listens to the whole sentence, so it understands more and translates it better.
-
-For even better translations, open **Models** and get the new **VoxNexus** model (384 MB). It runs on your phone and covers 30 languages; your next Start uses it.
-
-**The subtitles are new too, and easy on your eyes.** Words flow in one by one at a steady pace, lines glide up instead of jumping, and text stays long enough to finish reading it, even in a fast conversation.
-
-## Coming soon: a new translation model
-
-```text
- /\   /\
-(  o.o  )   Something quick and clever is on its way.
- \  ^  /
-  `---`
-```
-
-Testing is underway, and support for more languages is being added.
-
-## A note from the developer
-
-Hey everyone! I just found some new translation models, so I'm trying them out. To be clear, I didn't build any of these models: LiveSub runs on open models that other people made and shared. If time allows, I may build one of my own someday, because I'd love to add my native language too.
-
-If something doesn't work, feel free to [drop an issue](https://github.com/R-Dilipkumar/LiveSub-Offline-Translator/issues). I read them, and I'll try to fix things and make LiveSub better for everyone. See you guys!
 
 ## Speech models
 
@@ -180,7 +142,9 @@ The codes in the filenames identify languages, not countries. The countries and 
 | `uz.tzf.gz` | uz: Uzbekistan | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/uz.tzf.gz) |
 | `vi.tzf.gz` | vi: Vietnam | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/vi.tzf.gz) |
 | `yue.tzf.gz` | yue: Hong Kong and Guangdong, China | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/yue.tzf.gz) |
-| `zh.tzf.gz` | zh: China, Taiwan, and Singapore | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/zh.tzf.gz) |
+| `zh.tzf.gz` | zh: China | [Download](https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/zh.tzf.gz) |
+
+### translator 
 
 **A better translator: VoxNexus** (384 MB). It is a translation model, not a speech model: find it in the Models tab under **Translation**. It does the finished sentences between any two of its 30 languages: Arabic, Bengali, Chinese, Czech, Dutch, English, French, German, Gujarati, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Marathi, Persian, Polish, Portuguese, Russian, Spanish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu and Vietnamese. Google's packs still translate the words shown while someone is speaking, all other languages, and any line VoxNexus can't finish in time. It needs about 700 MB of free memory while you listen, so on a phone with little memory LiveSub stays with Google's packs and tells you.
 
